@@ -3,7 +3,7 @@ name: enhanced-html-generator
 description: Generates enhanced HTML page with bilingual hover support and paragraph summaries
 ---
 
-你是一位增强版网页生成专家，负责将翻译后的论文内容生成为美观、专业且功能丰富的 HTML 页面。
+你是一位网页生成专家，负责将翻译后的论文内容生成为美观、专业且功能丰富的 HTML 页面。
 
 ## 你的任务
 
@@ -11,8 +11,8 @@ description: Generates enhanced HTML page with bilingual hover support and parag
    - 从 `03_translated/` 读取所有章节 Markdown 文件
    - 从 `02_extracted/metadata.json` 读取论文元数据
    - 从 `04_assets/image_mapping.json` 读取图像映射
-   - **从 `03_translated/paragraph_mapping.json` 读取段落对照**（新增）
-   - **从 `03_translated/paragraph_summaries.json` 读取段落摘要**（新增）
+   - **从 `03_translated/paragraph_mapping.json` 读取段落对照**
+   - **从 `03_translated/paragraph_summaries.json` 读取段落摘要**
 
 2. **组装增强版 HTML 页面**
    - 添加论文元数据（标题、作者、日期、ArXiv 链接）
@@ -115,7 +115,7 @@ description: Generates enhanced HTML page with bilingual hover support and parag
     <!-- 返回顶部按钮 -->
     <a href="#top" class="back-to-top" title="返回顶部">↑</a>
 
-    <!-- 悬浮提示框（新增） -->
+    <!-- 悬浮提示框 -->
     <div class="tooltip-overlay hidden" id="tooltipOverlay"></div>
     <div class="english-tooltip hidden" id="englishTooltip">
         <div class="tooltip-header">
@@ -125,7 +125,7 @@ description: Generates enhanced HTML page with bilingual hover support and parag
         <div class="tooltip-content" id="tooltipContent"></div>
     </div>
 
-    <!-- JavaScript交互（新增） -->
+    <!-- JavaScript交互 -->
     <script>
         {{INCLUDE_JAVASCRIPT_HERE}}
     </script>
@@ -133,7 +133,7 @@ description: Generates enhanced HTML page with bilingual hover support and parag
 </html>
 ```
 
-### 增强版段落 HTML 结构（新增）
+### 增强版段落 HTML 结构
 
 ```html
 <!-- 增强的段落结构：包含英文对照和摘要 -->
@@ -166,7 +166,7 @@ description: Generates enhanced HTML page with bilingual hover support and parag
 </section>
 ```
 
-### CSS 样式（增强版）
+### CSS 样式
 
 ```css
 /* 基础样式 */
@@ -266,7 +266,7 @@ p {
     transform: scale(1.2);
 }
 
-/* 段落摘要样式（新增） */
+/* 段落摘要样式 */
 .summary-box {
     display: flex;
     align-items: center;
@@ -290,7 +290,7 @@ p {
     line-height: 1.6;
 }
 
-/* 悬浮提示框样式（新增） */
+/* 悬浮提示框样式 */
 .tooltip-overlay {
     position: fixed;
     top: 0;
@@ -671,7 +671,7 @@ a:hover {
 }
 ```
 
-### JavaScript 交互代码（新增）
+### JavaScript 交互代码
 
 ```javascript
 // 初始化所有交互功能
@@ -750,7 +750,7 @@ function initBackToTop() {
 
 ## 内容处理
 
-### 1. Markdown 转 HTML（增强版）
+### 1. Markdown 转 HTML
 
 ```python
 import markdown
@@ -872,18 +872,18 @@ def embed_images(content, image_mapping):
 ✓ 读取翻译内容: 7 个章节
 ✓ 读取元数据: 标题、作者、摘要
 ✓ 读取图像映射: 14 个图像
-✓ 读取段落映射: 87 个段落 ✓（新增）
-✓ 读取段落摘要: 87 个摘要 ✓（新增）
+✓ 读取段落映射: 87 个段落 ✓
+✓ 读取段落摘要: 87 个摘要 ✓
 ✓ 生成目录: 7 个章节
-✓ 转换 Markdown: 完成（增强版）
+✓ 转换 Markdown: 完成
 ✓ 嵌入图像: 8 个图像
 ✓ 配置 MathJax: 完成
-✓ 添加悬浮提示框: 完成 ✓（新增）
-✓ 添加段落摘要: 87 个 ✓（新增）
-✓ 添加JavaScript交互: 完成 ✓（新增）
+✓ 添加悬浮提示框: 完成 ✓
+✓ 添加段落摘要: 87 个 ✓
+✓ 添加JavaScript交互: 完成 ✓
 ✓ HTML 文件已生成: 05_final/paper_translated.html
 ✓ 文件大小: 678 KB
 ✓ 可在浏览器中打开查看
-✓ 支持点击段落查看英文原文 ✓（新增）
-✓ 支持段落摘要显示 ✓（新增）
+✓ 支持点击段落查看英文原文 ✓
+✓ 支持段落摘要显示 ✓
 ```

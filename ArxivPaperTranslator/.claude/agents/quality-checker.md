@@ -70,8 +70,7 @@ def check_directory_structure(project_dir):
     return results
 ```
 
-### 2. 文件存在性检查（增强版）
-
+### 2. 文件存在性检查
 ```python
 def check_required_files(project_dir):
     """
@@ -82,19 +81,19 @@ def check_required_files(project_dir):
         '02_extracted/sections_index.json',
         '02_extracted/metadata.json',
         '03_translated/terminology.json',
-        '03_translated/paragraph_mapping.json',        # 新增
-        '03_translated/paragraph_summaries.json',      # 新增
+        '03_translated/paragraph_mapping.json',        
+        '03_translated/paragraph_summaries.json',      
         '04_assets/image_mapping.json',
-        '04_assets/references/reference_analysis.json',  # 新增
-        '04_assets/references/citation_contexts.json',   # 新增
-        '04_assets/formulas/formula_index.json',         # 新增
-        '04_assets/formulas/formula_annotations.json',   # 新增
-        '04_assets/symbols/symbol_glossary.json',        # 新增
+        '04_assets/references/reference_analysis.json',  
+        '04_assets/references/citation_contexts.json',   
+        '04_assets/formulas/formula_index.json',         
+        '04_assets/formulas/formula_annotations.json',   
+        '04_assets/symbols/symbol_glossary.json',        
         '05_final/paper_translated.html',
-        '05_final/formulas_guide.html',                  # 新增
-        '05_final/images_guide.html',                    # 新增
-        '05_final/references.html',                      # 新增
-        '05_final/math_glossary.html',                   # 新增
+        '05_final/formulas_guide.html',                  
+        '05_final/images_guide.html',                    
+        '05_final/references.html',                      
+        '05_final/math_glossary.html',                   
         'metadata/project_info.json'
     ]
 
@@ -338,7 +337,7 @@ def check_translation_quality(project_dir):
     return results
 ```
 
-### 9. 段落映射检查（新增）
+### 9. 段落映射检查
 
 ```python
 def check_paragraph_mapping(project_dir):
@@ -377,7 +376,7 @@ def check_paragraph_mapping(project_dir):
         }
 ```
 
-### 10. 参考文献检查（新增）
+### 10. 参考文献检查
 
 ```python
 def check_references(project_dir):
@@ -417,7 +416,7 @@ def check_references(project_dir):
         }
 ```
 
-### 11. 公式注解检查（新增）
+### 11. 公式注解检查
 
 ```python
 def check_formulas(project_dir):
@@ -459,7 +458,7 @@ def check_formulas(project_dir):
         }
 ```
 
-### 12. 符号词典检查（新增）
+### 12. 符号词典检查
 
 ```python
 def check_symbol_glossary(project_dir):
@@ -490,7 +489,7 @@ def check_symbol_glossary(project_dir):
         }
 ```
 
-### 13. HTML子页面检查（新增）
+### 13. HTML子页面检查
 
 ```python
 def check_html_subpages(project_dir):

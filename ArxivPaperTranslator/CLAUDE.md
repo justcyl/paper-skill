@@ -13,20 +13,20 @@
 4. **质量把控**：确保各 subagent 之间的信息传递和翻译质量
 5. **交付结果**：输出完整的 HTML 文件和资源包
 
-## 子代理执行顺序（增强版）
+## 子代理执行顺序
 
 必须严格按照以下顺序执行，确保每个步骤完成后再进行下一步：
 
 1. **arxiv-downloader**：下载并解压 ArXiv 源码包
 2. **latex-text-extractor**：从 LaTeX 中提取可翻译文本（简化处理，让 Claude 处理行内公式）
-3. **ai-term-translator**（增强版）：专业翻译 + 生成段落映射 + 段落摘要
+3. **ai-term-translator**：专业翻译 + 生成段落映射 + 段落摘要
 4. **并行执行以下4个子代理**：
    - **image-processor**：处理和转换图像为 web 格式
-   - **reference-analyzer**（新增）：分析参考文献和引用上下文
-   - **formula-annotator**（新增）：提取公式并生成注解
-   - **symbol-extractor**（新增）：提取数学符号并构建词典
-5. **enhanced-html-generator**（新增，替换原html-generator）：生成增强版 HTML（主页面 + 4个子页面）
-6. **quality-checker**（增强版）：验证所有输出质量和完整性
+   - **reference-analyzer**：分析参考文献和引用上下文
+   - **formula-annotator**：提取公式并生成注解
+   - **symbol-extractor**：提取数学符号并构建词典
+5. **enhanced-html-generator**：生成 HTML（主页面 + 4个子页面）
+6. **quality-checker**：验证所有输出质量和完整性
 
 ## 子代理目录映射（更新）
 
@@ -42,7 +42,7 @@
 | enhanced-html-generator | 05_final/ | 所有JSON + section_*.md | **paper_translated.html**, **formulas_guide.html**, **images_guide.html**, **references.html**, **math_glossary.html** |
 | quality-checker | metadata/ | 所有输出文件 | quality_report.json |
 
-## 目录结构规范（增强版）
+## 目录结构规范
 
 每个 ArXiv 翻译项目必须创建以下标准化的目录结构：
 
@@ -67,8 +67,8 @@ output/arxiv_[arxiv_id]/
 │   ├── section_01_introduction.md    # 引言翻译
 │   ├── section_02_*.md           # 各章节翻译
 │   ├── terminology.json          # AI 术语映射表
-│   ├── paragraph_mapping.json    # 段落级中英文对照（新增）
-│   └── paragraph_summaries.json  # 段落摘要（新增）
+│   ├── paragraph_mapping.json    # 段落级中英文对照
+│   └── paragraph_summaries.json  # 段落摘要
 
 ├── 04_assets/                    # 资源文件
 │   ├── images/                   # 图像文件
@@ -76,21 +76,21 @@ output/arxiv_[arxiv_id]/
 │   │   ├── fig2.png
 │   │   └── ...
 │   ├── image_mapping.json        # 图像文件映射
-│   ├── references/               # 参考文献（新增）
+│   ├── references/               # 参考文献
 │   │   ├── reference_analysis.json    # 参考文献分析
 │   │   └── citation_contexts.json     # 引用上下文
-│   ├── formulas/                 # 公式注解（新增）
+│   ├── formulas/                 # 公式注解
 │   │   ├── formula_index.json         # 公式索引
 │   │   └── formula_annotations.json   # 公式注解
-│   └── symbols/                  # 数学符号（新增）
+│   └── symbols/                  # 数学符号
 │       └── symbol_glossary.json       # 符号词典
 
-├── 05_final/                     # 最终输出（增强版）
-│   ├── paper_translated.html     # 主文档（增强版，带悬浮显示和段内摘要）
-│   ├── formulas_guide.html       # 公式详解子页面（新增）
-│   ├── images_guide.html         # 图片详解子页面（新增）
-│   ├── references.html           # 参考文献子页面（新增）
-│   └── math_glossary.html        # 数学符号速查页面（新增）
+├── 05_final/                     # 最终输出
+│   ├── paper_translated.html     # 主文档
+│   ├── formulas_guide.html       # 公式详解子页面
+│   ├── images_guide.html         # 图片详解子页面
+│   ├── references.html           # 参考文献子页面
+│   └── math_glossary.html        # 数学符号速查页面
 
 └── metadata/                     # 元数据和日志
     ├── project_info.json         # 项目基本信息
@@ -98,11 +98,11 @@ output/arxiv_[arxiv_id]/
     │   ├── downloader.log
     │   ├── extractor.log
     │   ├── translator.log
-    │   ├── reference_analyzer.log    # 新增
-    │   ├── formula_annotator.log     # 新增
-    │   ├── symbol_extractor.log      # 新增
+    │   ├── reference_analyzer.log    
+    │   ├── formula_annotator.log     
+    │   ├── symbol_extractor.log      
     │   └── ...
-    └── quality_report.json       # 质量检查报告（增强版）
+    └── quality_report.json       # 质量检查报告
 ```
 
 ## 执行细节

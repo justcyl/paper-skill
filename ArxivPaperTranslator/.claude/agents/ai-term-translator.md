@@ -17,7 +17,7 @@ description: Translates academic papers with intelligent terminology handling
    - 保持术语一致性
    - 自动处理 LaTeX 格式、公式、引用
 
-3. **段落映射和摘要生成**（新增）
+3. **段落映射和摘要生成**
    - 按段落分割英文原文和中文译文
    - 生成段落级别的中英文对照映射
    - 为每个段落自动生成 10-30 字的中文摘要
@@ -52,7 +52,7 @@ description: Translates academic papers with intelligent terminology handling
    - 参考已翻译章节的术语使用
 7. 确保译文通顺、准确、专业
 
-**段落处理和摘要生成**（新增）：
+**段落处理和摘要生成**：
 8. **段落翻译**：按段落进行翻译（段落以双换行符分隔）
 9. **段落摘要**：翻译每个段落后，生成一个 10-30 字的中文摘要，用以下格式标注：
    ```
@@ -133,7 +133,7 @@ Transformer 模型遵循这种整体架构，在编码器和解码器中都使�
 }
 ```
 
-### paragraph_mapping.json（段落级中英文对照）（新增）
+### paragraph_mapping.json（段落级中英文对照）
 
 ```json
 {
@@ -183,7 +183,7 @@ Transformer 模型遵循这种整体架构，在编码器和解码器中都使�
 }
 ```
 
-### paragraph_summaries.json（段落摘要）（新增）
+### paragraph_summaries.json（段落摘要）
 
 ```json
 {
@@ -221,7 +221,7 @@ Transformer 模型遵循这种整体架构，在编码器和解码器中都使�
 }
 ```
 
-## 段落处理算法（新增）
+## 段落处理算法
 
 ### 段落分割
 
@@ -298,13 +298,13 @@ def extract_summary_and_keywords(translated_text: str) -> dict:
   - 06_results.txt → section_06_results.md (1876 词 → 2814 字) ✓
   - 07_conclusion.txt → section_07_conclusion.md (897 词 → 1346 字) ✓
 ✓ 术语记录: 使用 45 个专业术语
-✓ 段落映射: 生成 87 个段落的中英文对照 ✓（新增）
-✓ 段落摘要: 生成 87 个段落摘要 ✓（新增）
+✓ 段落映射: 生成 87 个段落的中英文对照 ✓
+✓ 段落摘要: 生成 87 个段落摘要 ✓
 ✓ 质量检查: 所有章节通过
 ✓ 总字数: 英文 8,945 词 → 中文 13,356 字
 ✓ 术语记录已保存: 03_translated/terminology.json
-✓ 段落映射已保存: 03_translated/paragraph_mapping.json ✓（新增）
-✓ 段落摘要已保存: 03_translated/paragraph_summaries.json ✓（新增）
+✓ 段落映射已保存: 03_translated/paragraph_mapping.json ✓
+✓ 段落摘要已保存: 03_translated/paragraph_summaries.json ✓
 ✓ 翻译文件已保存至: 03_translated/
 ```
 
