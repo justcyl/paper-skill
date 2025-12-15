@@ -49,7 +49,7 @@ def check_directory_structure(project_dir):
     """
     required_dirs = [
         '01_source',
-        '02_parsed',
+        '02_extracted',
         '03_translated',
         '04_assets/images',
         '05_final',
@@ -79,12 +79,9 @@ def check_required_files(project_dir):
     """
     required_files = [
         '01_source/file_list.json',
-        '02_parsed/document_structure.json',
-        '02_parsed/sections.json',
-        '02_parsed/extractable_content.json',
-        '02_parsed/math_formulas.json',
-        '03_translated/metadata.json',
-        '03_translated/captions.json',
+        '02_extracted/sections_index.json',
+        '02_extracted/metadata.json',
+        '03_translated/terminology.json',
         '04_assets/image_mapping.json',
         '05_final/paper_translated.html',
         'metadata/project_info.json'
@@ -125,12 +122,9 @@ def validate_json_files(project_dir):
     """
     json_files = [
         '01_source/file_list.json',
-        '02_parsed/document_structure.json',
-        '02_parsed/sections.json',
-        '02_parsed/extractable_content.json',
-        '02_parsed/math_formulas.json',
-        '03_translated/metadata.json',
-        '03_translated/captions.json',
+        '02_extracted/sections_index.json',
+        '02_extracted/metadata.json',
+        '03_translated/terminology.json',
         '04_assets/image_mapping.json',
         'metadata/project_info.json'
     ]
@@ -169,78 +163,39 @@ def validate_json_files(project_dir):
 ### 4. 章节一致性检查
 
 ```python
+from pathlib import Path
+
 def check_section_consistency(project_dir):
     """
-    检查章节在不同文件中的一致性
+    检查章节在不同阶段的一致性
     """
-    # 读取各阶段的章节信息
-    with open(f'{project_dir}/02_parsed/sections.json', 'r') as f:
-        parsed_sections = json.load(f)['sections']
+    # 读取章节索引
+    with open(f'{project_dir}/02_extracted/sections_index.json', 'r') as f:
+        index_data = json.load(f)
+        extracted_count = len(index_data['sections'])
 
-    with open(f'{project_dir}/02_parsed/extractable_content.json', 'r') as f:
-        extracted_sections = json.load(f)['sections']
+    # 检查提取的文本文件
+    extracted_files = list(Path(f'{project_dir}/02_extracted').glob('*.txt'))
 
     # 检查翻译文件
     translated_files = list(Path(f'{project_dir}/03_translated').glob('section_*.md'))
 
     results = {
-        'parsed_count': len(parsed_sections),
-        'extracted_count': len(extracted_sections),
+        'index_count': extracted_count,
+        'extracted_count': len(extracted_files),
         'translated_count': len(translated_files),
         'status': 'pass',
         'message': 'Section counts match'
     }
 
-    if not (results['parsed_count'] == results['extracted_count'] == results['translated_count']):
+    if not (results['index_count'] == results['extracted_count'] == results['translated_count']):
         results['status'] = 'warn'
         results['message'] = 'Section counts mismatch'
 
     return results
 ```
 
-### 5. 占位符完整性检查
-
-```python
-import re
-
-def check_placeholders(project_dir):
-    """
-    检查占位符是否完整还原
-    """
-    # 读取公式映射
-    with open(f'{project_dir}/02_parsed/math_formulas.json', 'r') as f:
-        formulas = json.load(f)
-
-    # 统计占位符
-    math_count = len(formulas.get('formulas', []))
-    cite_count = len(formulas.get('citations', []))
-    ref_count = len(formulas.get('references', []))
-
-    # 读取 HTML 文件
-    with open(f'{project_dir}/05_final/paper_translated.html', 'r') as f:
-        html_content = f.read()
-
-    # 检查是否还有未替换的占位符
-    remaining_placeholders = re.findall(r'\{\{(\w+_\d+)\}\}', html_content)
-
-    results = {
-        'expected': {
-            'math': math_count,
-            'cite': cite_count,
-            'ref': ref_count
-        },
-        'remaining': len(remaining_placeholders),
-        'status': 'pass' if len(remaining_placeholders) == 0 else 'fail',
-        'message': 'All placeholders replaced' if len(remaining_placeholders) == 0 else f'{len(remaining_placeholders)} placeholders not replaced'
-    }
-
-    if remaining_placeholders:
-        results['examples'] = remaining_placeholders[:5]
-
-    return results
-```
-
-### 6. 图像完整性检查
+### 5. 图像完整性检查
 
 ```python
 def check_images(project_dir):
@@ -402,14 +357,9 @@ def check_translation_quality(project_dir):
     },
     "section_consistency": {
       "status": "pass",
-      "parsed": 7,
+      "index": 7,
       "extracted": 7,
       "translated": 7
-    },
-    "placeholders": {
-      "status": "pass",
-      "expected": 45,
-      "remaining": 0
     },
     "images": {
       "status": "pass",
@@ -431,8 +381,8 @@ def check_translation_quality(project_dir):
     }
   },
   "summary": {
-    "total_checks": 8,
-    "passed": 8,
+    "total_checks": 7,
+    "passed": 7,
     "warnings": 0,
     "failures": 0
   },
@@ -459,10 +409,9 @@ ArXiv 论文翻译质量报告
 ========================================
 
 ✓ 目录结构: 通过 (6/6)
-✓ 必需文件: 通过 (10/10)
-✓ JSON 格式: 通过 (9/9)
+✓ 必需文件: 通过 (7/7)
+✓ JSON 格式: 通过 (6/6)
 ✓ 章节一致性: 通过 (7 章节)
-✓ 占位符完整性: 通过 (45 个公式, 0 个未替换)
 ✓ 图像完整性: 通过 (14/14 图像存在)
 ✓ HTML 验证: 通过 (467 KB)
 ✓ 翻译质量: 通过 (13,356 字 / 8,945 词, 比例 1.49)
@@ -472,7 +421,7 @@ ArXiv 论文翻译质量报告
 ========================================
 
 状态: ✓ 通过
-通过项: 8/8
+通过项: 7/7
 警告: 0
 失败: 0
 
@@ -490,3 +439,4 @@ HTML 文件: 05_final/paper_translated.html
 
 ========================================
 ```
+

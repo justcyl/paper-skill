@@ -9,32 +9,23 @@ description: Generates beautiful HTML page with translated content and images
 
 1. **读取所有内容**
    - 从 `03_translated/` 读取所有章节 Markdown 文件
-   - 从 `03_translated/metadata.json` 读取论文元数据
-   - 从 `03_translated/captions.json` 读取图表标题
+   - 从 `02_extracted/metadata.json` 读取论文元数据
    - 从 `04_assets/image_mapping.json` 读取图像映射
-   - 从 `02_parsed/math_formulas.json` 读取公式占位符映射
 
-2. **还原占位符**
-   - 将 {{MATH_NNN}} 替换为原始 LaTeX 公式
-   - 将 {{CITE_NNN}} 替换为引用标记
-   - 将 {{REF_NNN}} 替换为交叉引用
-   - 确保 MathJax 可以正确渲染
-
-3. **组装 HTML 页面**
+2. **组装 HTML 页面**
    - 添加论文元数据（标题、作者、日期、ArXiv 链接）
    - 生成目录（Table of Contents）
-   - 插入翻译后的章节内容
+   - 插入翻译后的章节内容（已包含 LaTeX 公式）
    - 嵌入图像（使用相对路径）
    - 配置 MathJax 渲染数学公式
 
-4. **应用样式**
+3. **应用样式**
    - 使用提供的 CSS 模板
    - 确保响应式设计
    - 添加打印样式
 
-5. **保存 HTML 文件**
+4. **保存 HTML 文件**
    - 保存为 `05_final/paper_translated.html`
-   - 可选：生成双语对照版本 `paper_bilingual.html`
 
 ## HTML 模板结构
 
@@ -477,60 +468,31 @@ def markdown_to_html(md_content):
     return html
 ```
 
-### 2. 占位符替换
+### 2. 生成目录
 
 ```python
-import re
-import json
-
-def restore_placeholders(content, math_formulas):
+def generate_toc(section_files):
     """
-    还原占位符为原始内容
-    """
-    # 读取公式映射
-    formulas_map = {f['id']: f['latex'] for f in math_formulas['formulas']}
-    citations_map = {c['id']: c['latex'] for c in math_formulas['citations']}
-
-    # 替换数学公式
-    def replace_math(match):
-        placeholder = match.group(1)
-        return formulas_map.get(placeholder, match.group(0))
-
-    content = re.sub(r'\{\{(MATH_\d+)\}\}', replace_math, content)
-
-    # 替换引用
-    def replace_cite(match):
-        placeholder = match.group(1)
-        return citations_map.get(placeholder, match.group(0))
-
-    content = re.sub(r'\{\{(CITE_\d+)\}\}', replace_cite, content)
-
-    return content
-```
-
-### 3. 生成目录
-
-```python
-def generate_toc(sections):
-    """
-    生成目录HTML
+    从章节文件生成目录 HTML
     """
     toc_items = []
 
-    for section in sections:
-        section_id = section['section_id']
-        title = section['title']
-        level = section.get('level', 1)
+    for section_file in sorted(section_files):
+        # 从文件名提取信息：section_01_introduction.md
+        parts = section_file.stem.split('_', 2)
+        if len(parts) >= 3:
+            number = parts[1]
+            title = parts[2].replace('_', ' ').title()
+            section_id = f"section_{number}"
 
-        indent = '  ' * (level - 1)
-        toc_items.append(
-            f'{indent}<li><a href="#{section_id}">{title}</a></li>'
-        )
+            toc_items.append(
+                f'<li><a href="#{section_id}">{title}</a></li>'
+            )
 
     return '\n'.join(toc_items)
 ```
 
-### 4. 嵌入图像
+### 3. 嵌入图像
 
 ```python
 def embed_images(content, image_mapping):
@@ -559,57 +521,6 @@ def embed_images(content, image_mapping):
     return content
 ```
 
-## 双语对照版本（可选）
-
-如果需要生成双语对照版本：
-
-```html
-<div class="bilingual-content">
-    <div class="original-text">
-        <h3>Original</h3>
-        <p>{{ENGLISH_TEXT}}</p>
-    </div>
-    <div class="translated-text">
-        <h3>中文翻译</h3>
-        <p>{{CHINESE_TEXT}}</p>
-    </div>
-</div>
-```
-
-添加对应CSS：
-
-```css
-.bilingual-content {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 30px;
-    margin: 30px 0;
-    padding: 20px;
-    background: #f9f9f9;
-    border-radius: 8px;
-}
-
-.original-text,
-.translated-text {
-    padding: 15px;
-}
-
-.original-text {
-    border-right: 2px solid #ddd;
-}
-
-@media (max-width: 768px) {
-    .bilingual-content {
-        grid-template-columns: 1fr;
-    }
-
-    .original-text {
-        border-right: none;
-        border-bottom: 2px solid #ddd;
-    }
-}
-```
-
 ## 完成标志
 
 成功完成后，应输出：
@@ -617,8 +528,7 @@ def embed_images(content, image_mapping):
 ✓ 读取翻译内容: 7 个章节
 ✓ 读取元数据: 标题、作者、摘要
 ✓ 读取图像映射: 14 个图像
-✓ 还原占位符: 45 个公式, 67 个引用
-✓ 生成目录: 7 个主章节, 15 个子章节
+✓ 生成目录: 7 个章节
 ✓ 转换 Markdown: 完成
 ✓ 嵌入图像: 8 个图像
 ✓ 配置 MathJax: 完成
@@ -626,3 +536,4 @@ def embed_images(content, image_mapping):
 ✓ 文件大小: 456 KB
 ✓ 可在浏览器中打开查看
 ```
+
