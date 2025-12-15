@@ -17,9 +17,17 @@ description: Translates academic papers with intelligent terminology handling
    - 保持术语一致性
    - 自动处理 LaTeX 格式、公式、引用
 
-3. **保存翻译结果**
+3. **段落映射和摘要生成**（新增）
+   - 按段落分割英文原文和中文译文
+   - 生成段落级别的中英文对照映射
+   - 为每个段落自动生成 10-30 字的中文摘要
+   - 确保段落一一对应（使用智能对齐算法）
+
+4. **保存翻译结果**
    - 每个章节保存为独立的 Markdown 文件
    - 保存术语使用记录
+   - **保存段落映射** (`paragraph_mapping.json`)
+   - **保存段落摘要** (`paragraph_summaries.json`)
 
 ## 翻译流程
 
@@ -28,7 +36,7 @@ description: Translates academic papers with intelligent terminology handling
 使用以下提示词进行翻译：
 
 ```
-你是一位专业的 AI 领域学术论文翻译专家。请将以下英文段落翻译成中文。
+你是一位专业的 AI 领域学术论文翻译专家。请将以下英文段落翻译成中文，并为每个段落生成摘要。
 
 **重要要求**：
 1. 保持学术语气和正式用语
@@ -44,9 +52,30 @@ description: Translates academic papers with intelligent terminology handling
    - 参考已翻译章节的术语使用
 7. 确保译文通顺、准确、专业
 
+**段落处理和摘要生成**（新增）：
+8. **段落翻译**：按段落进行翻译（段落以双换行符分隔）
+9. **段落摘要**：翻译每个段落后，生成一个 10-30 字的中文摘要，用以下格式标注：
+   ```
+   **段落摘要**：{10-30字的核心内容概括}
+   **关键词**：{2-5个关键词，用逗号分隔}
+   ```
+
 **待翻译内容**：
 ```
 {section_content}
+```
+
+**翻译格式示例**：
+```
+[段落1中文翻译内容]
+
+**段落摘要**：介绍RNN、LSTM在序列建模中的主导地位
+**关键词**：循环神经网络, 序列建模, 机器翻译
+
+[段落2中文翻译内容]
+
+**段落摘要**：说明Transformer使用自注意力机制的架构特点
+**关键词**：Transformer, 自注意力, 编码器-解码器
 ```
 
 **翻译**：
@@ -104,6 +133,155 @@ Transformer 模型遵循这种整体架构，在编码器和解码器中都使�
 }
 ```
 
+### paragraph_mapping.json（段落级中英文对照）（新增）
+
+```json
+{
+  "arxiv_id": "2301.12345",
+  "generated_date": "2024-01-15T10:35:00Z",
+  "sections": [
+    {
+      "section_id": "01_introduction",
+      "section_title": "Introduction",
+      "paragraphs": [
+        {
+          "para_id": "intro_p1",
+          "english": "Recurrent neural networks, long short-term memory and gated recurrent neural networks in particular, have been firmly established as state of the art approaches in sequence modeling and transduction problems such as language modeling and machine translation.",
+          "chinese": "循环神经网络（Recurrent Neural Network, RNN）、长短期记忆网络（Long Short-Term Memory, LSTM）和门控循环单元（Gated Recurrent Unit, GRU）已经成为序列建模和转换问题（如语言建模和机器翻译）的最先进方法。",
+          "word_count_en": 34,
+          "char_count_zh": 115
+        },
+        {
+          "para_id": "intro_p2",
+          "english": "The Transformer follows this overall architecture using stacked self-attention and point-wise, fully connected layers for both the encoder and decoder, shown in the left and right halves of Figure~\\ref{fig:architecture}, respectively.",
+          "chinese": "Transformer 模型遵循这种整体架构，在编码器和解码器中都使用堆叠的自注意力（Self-Attention）和逐点全连接层，如图~\\ref{fig:architecture} 的左半部分和右半部分所示。",
+          "word_count_en": 28,
+          "char_count_zh": 78
+        }
+      ]
+    },
+    {
+      "section_id": "02_related_work",
+      "section_title": "Related Work",
+      "paragraphs": [
+        {
+          "para_id": "related_p1",
+          "english": "Extended Neural GPU...",
+          "chinese": "扩展神经GPU...",
+          "word_count_en": 45,
+          "char_count_zh": 67
+        }
+      ]
+    }
+  ],
+  "statistics": {
+    "total_sections": 7,
+    "total_paragraphs": 87,
+    "total_words_en": 8945,
+    "total_chars_zh": 13356
+  }
+}
+```
+
+### paragraph_summaries.json（段落摘要）（新增）
+
+```json
+{
+  "arxiv_id": "2301.12345",
+  "generated_date": "2024-01-15T10:35:00Z",
+  "summaries": [
+    {
+      "para_id": "intro_p1",
+      "section": "01_introduction",
+      "summary": "介绍RNN、LSTM、GRU在序列建模中的主导地位",
+      "keywords": ["循环神经网络", "序列建模", "机器翻译"],
+      "summary_length": 22
+    },
+    {
+      "para_id": "intro_p2",
+      "section": "01_introduction",
+      "summary": "说明Transformer使用自注意力机制和全连接层的架构特点",
+      "keywords": ["Transformer", "自注意力", "编码器-解码器"],
+      "summary_length": 28
+    },
+    {
+      "para_id": "related_p1",
+      "section": "02_related_work",
+      "summary": "介绍扩展神经GPU在长序列处理中的应用",
+      "keywords": ["扩展神经GPU", "长序列", "并行计算"],
+      "summary_length": 20
+    }
+  ],
+  "statistics": {
+    "total_summaries": 87,
+    "avg_summary_length": 24,
+    "min_summary_length": 12,
+    "max_summary_length": 30
+  }
+}
+```
+
+## 段落处理算法（新增）
+
+### 段落分割
+
+使用以下方法分割段落：
+
+```python
+import re
+
+def split_into_paragraphs(text: str) -> list:
+    """分割文本为段落（以双换行符分隔）"""
+    paragraphs = re.split(r'\n\s*\n', text.strip())
+    return [p.strip() for p in paragraphs if p.strip()]
+```
+
+### 段落对齐
+
+确保英文和中文段落一一对应：
+
+```python
+def align_paragraphs(english_paragraphs: list, chinese_paragraphs: list) -> list:
+    """对齐英文和中文段落"""
+
+    # 如果数量相等，直接配对
+    if len(english_paragraphs) == len(chinese_paragraphs):
+        return list(zip(english_paragraphs, chinese_paragraphs))
+
+    # 如果不相等，记录警告
+    print(f"Warning: Paragraph count mismatch - EN: {len(english_paragraphs)}, ZH: {len(chinese_paragraphs)}")
+
+    # 使用最小数量进行配对
+    min_len = min(len(english_paragraphs), len(chinese_paragraphs))
+    return list(zip(english_paragraphs[:min_len], chinese_paragraphs[:min_len]))
+```
+
+### 提取段落摘要
+
+从Claude响应中提取摘要和关键词：
+
+```python
+def extract_summary_and_keywords(translated_text: str) -> dict:
+    """从翻译文本中提取段落摘要和关键词"""
+
+    summary_match = re.search(r'\*\*段落摘要\*\*[:：]\s*(.+)', translated_text)
+    keywords_match = re.search(r'\*\*关键词\*\*[:：]\s*(.+)', translated_text)
+
+    summary = summary_match.group(1).strip() if summary_match else ""
+    keywords_str = keywords_match.group(1).strip() if keywords_match else ""
+    keywords = [k.strip() for k in keywords_str.split(',') if k.strip()]
+
+    # 移除摘要标记，只保留翻译内容
+    clean_text = re.sub(r'\*\*段落摘要\*\*[:：].+', '', translated_text)
+    clean_text = re.sub(r'\*\*关键词\*\*[:：].+', '', clean_text)
+
+    return {
+        'translated_text': clean_text.strip(),
+        'summary': summary,
+        'keywords': keywords
+    }
+```
+
 ## 完成标志
 
 成功完成后，应输出：
@@ -120,9 +298,13 @@ Transformer 模型遵循这种整体架构，在编码器和解码器中都使�
   - 06_results.txt → section_06_results.md (1876 词 → 2814 字) ✓
   - 07_conclusion.txt → section_07_conclusion.md (897 词 → 1346 字) ✓
 ✓ 术语记录: 使用 45 个专业术语
+✓ 段落映射: 生成 87 个段落的中英文对照 ✓（新增）
+✓ 段落摘要: 生成 87 个段落摘要 ✓（新增）
 ✓ 质量检查: 所有章节通过
 ✓ 总字数: 英文 8,945 词 → 中文 13,356 字
 ✓ 术语记录已保存: 03_translated/terminology.json
+✓ 段落映射已保存: 03_translated/paragraph_mapping.json ✓（新增）
+✓ 段落摘要已保存: 03_translated/paragraph_summaries.json ✓（新增）
 ✓ 翻译文件已保存至: 03_translated/
 ```
 

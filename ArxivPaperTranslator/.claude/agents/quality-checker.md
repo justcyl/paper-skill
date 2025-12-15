@@ -70,7 +70,7 @@ def check_directory_structure(project_dir):
     return results
 ```
 
-### 2. 文件存在性检查
+### 2. 文件存在性检查（增强版）
 
 ```python
 def check_required_files(project_dir):
@@ -82,8 +82,19 @@ def check_required_files(project_dir):
         '02_extracted/sections_index.json',
         '02_extracted/metadata.json',
         '03_translated/terminology.json',
+        '03_translated/paragraph_mapping.json',        # 新增
+        '03_translated/paragraph_summaries.json',      # 新增
         '04_assets/image_mapping.json',
+        '04_assets/references/reference_analysis.json',  # 新增
+        '04_assets/references/citation_contexts.json',   # 新增
+        '04_assets/formulas/formula_index.json',         # 新增
+        '04_assets/formulas/formula_annotations.json',   # 新增
+        '04_assets/symbols/symbol_glossary.json',        # 新增
         '05_final/paper_translated.html',
+        '05_final/formulas_guide.html',                  # 新增
+        '05_final/images_guide.html',                    # 新增
+        '05_final/references.html',                      # 新增
+        '05_final/math_glossary.html',                   # 新增
         'metadata/project_info.json'
     ]
 
@@ -323,6 +334,208 @@ def check_translation_quality(project_dir):
     if ratio < 0.4 or ratio > 1.5:
         results['status'] = 'warn'
         results['message'] = f'Unusual ratio: {ratio:.2f}'
+
+    return results
+```
+
+### 9. 段落映射检查（新增）
+
+```python
+def check_paragraph_mapping(project_dir):
+    """
+    检查段落映射完整性
+    """
+    mapping_path = f'{project_dir}/03_translated/paragraph_mapping.json'
+
+    try:
+        with open(mapping_path, 'r', encoding='utf-8') as f:
+            mapping = json.load(f)
+
+        total_paragraphs = sum(len(s['paragraphs']) for s in mapping['sections'])
+
+        # 检查每个段落是否有中英文对照
+        issues = []
+        for section in mapping['sections']:
+            for para in section['paragraphs']:
+                if not para.get('english') or not para.get('chinese'):
+                    issues.append(f"Empty paragraph: {para.get('para_id', 'unknown')}")
+
+        results = {
+            'status': 'pass' if not issues else 'fail',
+            'total_paragraphs': total_paragraphs,
+            'total_sections': len(mapping['sections']),
+            'issues': issues,
+            'message': f'{total_paragraphs} paragraphs mapped' if not issues else f'{len(issues)} issues found'
+        }
+
+        return results
+
+    except Exception as e:
+        return {
+            'status': 'fail',
+            'message': f'Error reading paragraph mapping: {str(e)}'
+        }
+```
+
+### 10. 参考文献检查（新增）
+
+```python
+def check_references(project_dir):
+    """
+    检查参考文献完整性
+    """
+    ref_analysis_path = f'{project_dir}/04_assets/references/reference_analysis.json'
+    citation_contexts_path = f'{project_dir}/04_assets/references/citation_contexts.json'
+
+    try:
+        with open(ref_analysis_path, 'r', encoding='utf-8') as f:
+            ref_analysis = json.load(f)
+
+        with open(citation_contexts_path, 'r', encoding='utf-8') as f:
+            citations = json.load(f)
+
+        # 检查引用是否都有对应的参考文献
+        ref_ids = {ref['ref_id'] for ref in ref_analysis['references']}
+        cited_ids = {cite['ref_id'] for cite in citations['citations']}
+
+        missing_refs = cited_ids - ref_ids
+
+        results = {
+            'status': 'pass' if not missing_refs else 'warn',
+            'total_references': len(ref_ids),
+            'total_citations': len(cited_ids),
+            'missing_references': list(missing_refs),
+            'message': 'All citations have references' if not missing_refs else f'{len(missing_refs)} missing references'
+        }
+
+        return results
+
+    except Exception as e:
+        return {
+            'status': 'fail',
+            'message': f'Error reading references: {str(e)}'
+        }
+```
+
+### 11. 公式注解检查（新增）
+
+```python
+def check_formulas(project_dir):
+    """
+    检查公式和注解完整性
+    """
+    formula_index_path = f'{project_dir}/04_assets/formulas/formula_index.json'
+    formula_annotations_path = f'{project_dir}/04_assets/formulas/formula_annotations.json'
+
+    try:
+        with open(formula_index_path, 'r', encoding='utf-8') as f:
+            formula_index = json.load(f)
+
+        with open(formula_annotations_path, 'r', encoding='utf-8') as f:
+            annotations = json.load(f)
+
+        important_formulas = [f for f in formula_index['formulas']
+                              if f.get('importance') in ['high', 'critical']]
+
+        annotated_ids = {a['formula_id'] for a in annotations['annotations']}
+        missing_annotations = [f['formula_id'] for f in important_formulas
+                               if f['formula_id'] not in annotated_ids]
+
+        results = {
+            'status': 'pass' if not missing_annotations else 'warn',
+            'total_formulas': len(formula_index['formulas']),
+            'important_formulas': len(important_formulas),
+            'annotated': len(annotated_ids),
+            'missing_annotations': missing_annotations,
+            'message': f'All important formulas annotated' if not missing_annotations else f'{len(missing_annotations)} missing annotations'
+        }
+
+        return results
+
+    except Exception as e:
+        return {
+            'status': 'fail',
+            'message': f'Error reading formulas: {str(e)}'
+        }
+```
+
+### 12. 符号词典检查（新增）
+
+```python
+def check_symbol_glossary(project_dir):
+    """
+    检查符号词典完整性
+    """
+    glossary_path = f'{project_dir}/04_assets/symbols/symbol_glossary.json'
+
+    try:
+        with open(glossary_path, 'r', encoding='utf-8') as f:
+            glossary = json.load(f)
+
+        total_symbols = sum(len(cat['symbols']) for cat in glossary['categories'].values())
+
+        results = {
+            'status': 'pass',
+            'total_symbols': total_symbols,
+            'categories': len(glossary['categories']),
+            'message': f'{total_symbols} symbols in {len(glossary["categories"])} categories'
+        }
+
+        return results
+
+    except Exception as e:
+        return {
+            'status': 'fail',
+            'message': f'Error reading symbol glossary: {str(e)}'
+        }
+```
+
+### 13. HTML子页面检查（新增）
+
+```python
+def check_html_subpages(project_dir):
+    """
+    检查所有HTML子页面
+    """
+    html_files = [
+        '05_final/paper_translated.html',
+        '05_final/formulas_guide.html',
+        '05_final/images_guide.html',
+        '05_final/references.html',
+        '05_final/math_glossary.html'
+    ]
+
+    results = []
+
+    for file_path in html_files:
+        full_path = f'{project_dir}/{file_path}'
+
+        try:
+            with open(full_path, 'r', encoding='utf-8') as f:
+                content = f.read()
+
+            checks = {
+                'exists': True,
+                'has_doctype': content.strip().startswith('<!DOCTYPE html>'),
+                'has_title': '<title>' in content,
+                'file_size': len(content)
+            }
+
+            status = 'pass' if all([checks['has_doctype'], checks['has_title']]) else 'warn'
+
+            results.append({
+                'file': file_path,
+                'status': status,
+                'size': checks['file_size'],
+                'message': f'{checks["file_size"]} bytes'
+            })
+
+        except Exception as e:
+            results.append({
+                'file': file_path,
+                'status': 'fail',
+                'message': str(e)
+            })
 
     return results
 ```
