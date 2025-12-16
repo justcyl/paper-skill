@@ -18,8 +18,8 @@
 必须严格按照以下顺序执行，确保每个步骤完成后再进行下一步：
 
 1. **arxiv-downloader-plus**：下载并预处理 LaTeX 源码（内联文件、展开宏、移除注释）
-2. **latex-to-chinese-md**：将 LaTeX 翻译为中文 Markdown（使用 Placeholder 保护公式）
-3. **content-analyzer**：提取术语、生成段落对照、生成多层级摘要（句子/段落/章节）
+2. **latex-to-chinese-md**：将 LaTeX 翻译为中文 Markdown（自动保护公式和引用）
+3. **content-analyzer**：生成多层级摘要（句子级/段落级/章节级）
 4. **resource-processor**：处理和转换图像为 web 友好的 PNG 格式
 5. **html-generator**：生成交互式 HTML 页面（支持悬停、折叠、导航）
 6. **quality-checker**：验证所有输出质量和完整性
@@ -29,8 +29,8 @@
 | 子代理 | 工作目录 | 输入文件 | 输出文件 |
 |--------|----------|----------|----------|
 | arxiv-downloader-plus | 01_source/ | - | source_package.tar.gz, main_preprocessed.tex, file_list.json, metadata.json |
-| latex-to-chinese-md | 03_translated/ | main_preprocessed.tex | translated_full.md |
-| content-analyzer | 03_translated/ | translated_full.md, main_preprocessed.tex | terminology.json, paragraph_mapping.json, sentence_summaries.json, paragraph_summaries.json, section_summaries.json |
+| latex-to-chinese-md | 02_translated/ | main_preprocessed.tex | translated_full.md, figures.json, table_*.html |
+| content-analyzer | 03_SUMMARIES/ | translated_full.md | sentence_summaries.json, paragraph_summaries.json, section_summaries.json |
 | resource-processor | 04_assets/images/ | file_list.json | images/*.png, image_mapping.json |
 | html-generator | 05_final/ | translated_full.md, 所有JSON | paper_translated.html |
 | quality-checker | metadata/ | 所有输出文件 | quality_report.json |
@@ -49,13 +49,18 @@ output/arxiv_[arxiv_id]/
 │   ├── file_list.json            # 文件清单
 │   └── metadata.json             # 论文元数据
 
-├── 03_translated/                # 翻译内容
+├── 02_translated/                # 翻译内容
 │   ├── translated_full.md        # 完整翻译的 Markdown
-│   ├── terminology.json          # 术语表
-│   ├── paragraph_mapping.json    # 段落级中英文对照
-│   ├── sentence_summaries.json   # 句子级摘要（1-6词标签）
-│   ├── paragraph_summaries.json  # 段落级摘要（10-30字）
-│   └── section_summaries.json    # 章节级摘要（15-50字）
+│   ├── figures/                  # 图片信息
+│   │   └── figures.json          # 图片元数据
+│   └── tables/                   # 表格HTML文件
+│       ├── table_01.html
+│       └── ...
+
+├── 03_SUMMARIES/                 # 多层级摘要
+│   ├── sentence_summaries.json   # 句子级摘要（1-6字标签）
+│   ├── paragraph_summaries.json  # 段落级摘要（4-16字）
+│   └── section_summaries.json    # 章节级摘要（4-16字）
 
 ├── 04_assets/                    # 资源文件
 │   ├── images/                   # 图像文件
@@ -101,12 +106,11 @@ output/arxiv_[arxiv_id]/
 ### 4. 翻译策略
 - **必须翻译**：标题、摘要、章节标题、正文段落、图表标题
 - **必须保留**：数学公式（`$...$` 和 `$$...$$`）、引用标记（`\cite{...}`）、标签（`\label{...}`、`\ref{...}`）
-- **使用 Placeholder 保护**：在翻译前将公式和引用替换为占位符，翻译后恢复
-- **生成多层级摘要**：句子级（1-6词）、段落级（10-30字）、章节级（15-50字）
+- **自动保护**：翻译过程中通过提示词让代理自动保护公式和引用
+- **生成多层级摘要**：句子级（1-6字）、段落级（4-16字）、章节级（4-16字）
 - **可选跳过**：参考文献章节、致谢部分（可根据用户需求调整）
 
 ### 5. 质量把控
-- 确保术语翻译一致性（使用术语表）
 - 数学公式完整保留，不进行翻译
 - 图像引用正确映射到转换后的文件
 - HTML 输出可正确渲染 MathJax 公式
@@ -117,7 +121,6 @@ output/arxiv_[arxiv_id]/
 
 ### 文档质量要求
 - **翻译准确性**：保持学术语气和专业术语准确性
-- **术语一致性**：全文技术术语翻译必须统一（建议首次出现时标注英文）
 - **公式完整性**：所有数学公式必须原样保留，不得翻译或修改
 - **引用完整性**：文献引用标记必须保留原格式
 - **结构完整性**：章节层次和逻辑关系必须保持一致
