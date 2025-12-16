@@ -4,4 +4,4 @@
 !/ArxivPaperTranslator/*
 !/ArxivPaperTranslator/**
 /ArxivPaperTranslator/output/*
-/ArxivPaperTranslator/scripts/*
+# /ArxivPaperTranslator/scripts/*

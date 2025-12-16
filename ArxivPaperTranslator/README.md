@@ -4,23 +4,21 @@
 
 ## 功能特性
 
-- 🔍 **自动下载+预处理**：从 ArXiv 下载源码包，内联文件、展开宏、移除注释
-- 🌐 **智能翻译**：LaTeX 转中文 Markdown，自动保护公式和引用
+- 🔍 **自动下载**：从 ArXiv 下载源码包和元数据（通用脚本）
+- 🌐 **智能翻译**：LaTeX 转中文 Markdown，Agent 自动保护公式和引用
 - 📊 **多层级摘要**：句子级（1-6字）、段落级（4-16字）、章节级（4-16字）
-- 🖼️ **图像处理**：自动转换图像为 web 友好的 PNG 格式
+- 🖼️ **图像处理**：自动转换图像为 web 友好的 PNG 格式（通用脚本）
 - 📄 **交互式网页**：悬停标签、段落折叠、章节导航
-- ✅ **质量保证**：完整的质量检查机制
 
 ## 系统架构
 
-本项目采用简化的多智能体架构，由一个主智能体协调 **6 个**专业子智能体完成任务：
+本项目采用简化的多智能体架构，由一个主智能体协调 **5 个**专业子智能体完成任务：
 
-1. **arxiv-downloader-plus** - 下载并预处理 LaTeX 源码
-2. **latex-to-chinese-md** - 翻译 LaTeX 到中文 Markdown
-3. **content-analyzer** - 生成多层级摘要
-4. **resource-processor** - 处理图像
-5. **html-generator** - 生成交互式 HTML
-6. **quality-checker** - 质量检查
+1. **arxiv-downloader-plus** - 下载源码和元数据（调用 `scripts/download_arxiv.py`）
+2. **latex-to-chinese-md** - 翻译 LaTeX 到中文 Markdown（Agent 自主）
+3. **content-analyzer** - 生成多层级摘要（Agent 自主）
+4. **resource-processor** - 处理图像（调用 `scripts/image_processing/process_images.py`）
+5. **html-generator** - 生成交互式 HTML（Agent 自主）
 
 详细架构说明请参见 [arch.md](arch.md)。
 
@@ -49,7 +47,7 @@
 
 ```
 output/arxiv_[arxiv_id]/
-├── 01_source/          # 原始源码和预处理后的 LaTeX
+├── 01_source/          # 原始源码
 ├── 02_translated/      # 翻译内容
 ├── 03_SUMMARIES/       # 多层级摘要
 ├── 04_assets/          # 图像资源
@@ -92,10 +90,10 @@ python -c "import nltk; nltk.download('punkt')"
 
 ## 项目文件说明
 
-- **SKILL.md** - 主智能体指令，定义 6 步工作流程和质量标准
+- **SKILL.md** - 主智能体指令，定义 5 步工作流程和质量标准
 - **arch.md** - 系统架构文档，包含流程图和技术栈
 - **.claude/agents/** - 各子智能体的详细说明文档
-- **templates/** - HTML 模板文件
+- **scripts/** - 通用 Python 脚本（下载、图像处理）
 
 ## 翻译质量
 
@@ -117,11 +115,10 @@ python -c "import nltk; nltk.download('punkt')"
 ✓ ArXiv ID: 2301.12345
 ✓ 下载源码包: 3.2 MB
 ✓ 解压文件: 15 个
-✓ 解析文档: 7 章节, 8 图表
 ✓ 翻译内容: 8,945 词 → 13,356 字
+✓ 生成摘要: 315 句子 / 87 段落 / 8 章节
 ✓ 处理图像: 14 个 (8.1 MB → 4.0 MB)
 ✓ 生成 HTML: 467 KB
-✓ 质量检查: 通过 (8/8)
 
 📄 输出文件: output/arxiv_2301.12345/05_final/paper_translated.html
 ```

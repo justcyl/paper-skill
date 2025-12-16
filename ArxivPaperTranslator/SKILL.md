@@ -17,23 +17,21 @@
 
 必须严格按照以下顺序执行，确保每个步骤完成后再进行下一步：
 
-1. **arxiv-downloader-plus**：下载并预处理 LaTeX 源码（内联文件、展开宏、移除注释）
+1. **arxiv-downloader-plus**：下载 LaTeX 源码（使用 `scripts/download_arxiv.py`）
 2. **latex-to-chinese-md**：将 LaTeX 翻译为中文 Markdown（自动保护公式和引用）
 3. **content-analyzer**：生成多层级摘要（句子级/段落级/章节级）
-4. **resource-processor**：处理和转换图像为 web 友好的 PNG 格式
+4. **resource-processor**：处理和转换图像为 web 友好的 PNG 格式（使用 `scripts/image_processing/process_images.py`）
 5. **html-generator**：生成交互式 HTML 页面（支持悬停、折叠、导航）
-6. **quality-checker**：验证所有输出质量和完整性
 
 ## 子代理目录映射
 
 | 子代理 | 工作目录 | 输入文件 | 输出文件 |
 |--------|----------|----------|----------|
-| arxiv-downloader-plus | 01_source/ | - | source_package.tar.gz, main_preprocessed.tex, file_list.json, metadata.json |
-| latex-to-chinese-md | 02_translated/ | main_preprocessed.tex | translated_full.md, figures.json, table_*.html |
+| arxiv-downloader-plus | 01_source/ | - | source_package.tar.gz, file_list.json, metadata.json |
+| latex-to-chinese-md | 02_translated/ | 主 .tex 文件 | translated_full.md, figures.json, table_*.html |
 | content-analyzer | 03_SUMMARIES/ | translated_full.md | sentence_summaries.json, paragraph_summaries.json, section_summaries.json |
 | resource-processor | 04_assets/images/ | file_list.json | images/*.png, image_mapping.json |
 | html-generator | 05_final/ | translated_full.md, 所有JSON | paper_translated.html |
-| quality-checker | metadata/ | 所有输出文件 | quality_report.json |
 
 ## 目录结构规范
 
@@ -43,8 +41,7 @@
 output/arxiv_[arxiv_id]/
 ├── 01_source/                    # 原始源码存储
 │   ├── source_package.tar.gz     # 下载的源码包
-│   ├── main_preprocessed.tex     # 预处理后的 LaTeX 文件
-│   ├── *.tex                     # 其他 LaTeX 文件
+│   ├── *.tex                     # LaTeX 文件
 │   ├── *.bib                     # 参考文献文件
 │   ├── file_list.json            # 文件清单
 │   └── metadata.json             # 论文元数据
@@ -74,14 +71,12 @@ output/arxiv_[arxiv_id]/
 
 └── metadata/                     # 元数据和日志
     ├── project_info.json         # 项目基本信息
-    ├── agent_logs/               # 各代理执行日志
-    │   ├── downloader_plus.log
-    │   ├── translator.log
-    │   ├── analyzer.log
-    │   ├── processor.log
-    │   ├── generator.log
-    │   └── checker.log
-    └── quality_report.json       # 质量检查报告
+    └── agent_logs/               # 各代理执行日志
+        ├── downloader_plus.log
+        ├── translator.log
+        ├── analyzer.log
+        ├── processor.log
+        └── generator.log
 ```
 
 ## 执行细节
@@ -252,8 +247,7 @@ output/arxiv_[arxiv_id]/
     "total_duration_seconds": 555
   },
   "output_files": {
-    "html": "05_final/paper_translated.html",
-    "quality_report": "metadata/quality_report.json"
+    "html": "05_final/paper_translated.html"
   }
 }
 ```
