@@ -141,29 +141,3 @@ pip install -r requirements.txt
 - **图像转换失败** - 保留原格式并标记
 
 所有错误日志保存在 `metadata/agent_logs/` 目录。
-
-## 高级特性（未来）
-
-- [ ] 双语对照模式
-- [ ] PDF 导出
-- [ ] 术语库管理
-- [ ] 增量翻译（支持恢复）
-- [ ] 多语言支持（不仅限于中文）
-
-## 参考项目
-
-本项目架构参考了 [PatentWriterAgent](../PatentWriterAgent/)，采用类似的多智能体协作模式。
-
-## 许可证
-
-MIT License
-
-## 贡献
-
-欢迎提交 Issue 和 Pull Request！
-
----
-
-**开发者**: Claude Code
-**版本**: 1.0.0
-**更新日期**: 2024-01-15
