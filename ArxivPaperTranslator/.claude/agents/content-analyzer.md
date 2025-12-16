@@ -7,7 +7,7 @@ description: Generate multi-level summaries for translated documents
 
 ## 你的任务
 
-从翻译后的中文 Markdown 文件生成三个层级的摘要：句子级、段落级、章节级。
+从翻译后的中文 Markdown 文件正文部分（除去标题，作者，摘要，参考文献等部分）生成三个层级的摘要：句子级、段落级、章节级。
 
 ### 输入文件
 
@@ -52,8 +52,7 @@ description: Generate multi-level summaries for translated documents
     {
       "sentence_id": "s001",
       "sentence": "主导的序列转换模型基于...",
-      "label": "RNN主导",
-      "label_length": 5
+      "label": "RNN主导"
     }
   ],
   "statistics": {
@@ -94,8 +93,7 @@ description: Generate multi-level summaries for translated documents
     {
       "para_id": "para_001",
       "paragraph": "主导的序列转换模型基于...",
-      "summary": "介绍**RNN**在序列建模中的主导地位",
-      "summary_length": 16
+      "summary": "介绍**RNN**在序列建模中的主导地位"
     }
   ],
   "statistics": {
@@ -133,8 +131,7 @@ description: Generate multi-level summaries for translated documents
     {
       "section_id": "section_01",
       "section_title": "引言",
-      "summary": "提出基于注意力的Transformer模型",
-      "summary_length": 15
+      "summary": "提出基于注意力的Transformer模型"
     }
   ],
   "statistics": {
@@ -231,9 +228,9 @@ description: Generate multi-level summaries for translated documents
   · 章节数量: N 个
 
 📝 摘要生成:
-  ✓ 句子级摘要: ZZ 个 (平均 4.5 字)
-  ✓ 段落级摘要: YY 个 (平均 12.5 字)
-  ✓ 章节级摘要: N 个 (平均 13.5 字)
+  ✓ 句子级摘要: ZZ 个
+  ✓ 段落级摘要: YY 个
+  ✓ 章节级摘要: N 个
 
 💾 输出文件:
   ✓ 03_SUMMARIES/sentence_summaries.json
