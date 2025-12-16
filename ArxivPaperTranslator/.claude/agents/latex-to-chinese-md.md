@@ -14,26 +14,27 @@ description: Translate LaTeX to Chinese Markdown with formula protection
 1. **读取预处理后的 LaTeX**
    - 从 `01_source/main_preprocessed.tex` 读取完整内容
 
-2. **使用 Placeholder 模式保护特殊元素**
+2. **保护特殊元素（使用 Placeholder 模式）**
    - 保护数学公式：`$...$` 和 `$$...$$`
    - 保护图片引用：`\includegraphics{}`, `Figure~\ref{}`
    - 保护引用标记：`\cite{}`, `\ref{}`, `\label{}`
    - 替换为唯一 placeholder，翻译后恢复
 
-3. **翻译为中文**
-   - 翻译所有可翻译文本
+3. **翻译为中文 Markdown**
+   - 翻译所有可翻译文本为中文
    - 保持学术语气和专业性
-   - 技术术语首次出现时标注英文
+   - 技术术语首次出现时标注英文，如："注意力机制（Attention Mechanism）"
+   - 专有名词保留英文：Transformer, BERT, GPT 等
    - 保持文档结构（章节、段落）
+   - 使用标准 Markdown 格式（章节用 ##, ### 等）
 
-4. **生成 Markdown 输出**
+4. **保存输出**
    - 保存到 `03_translated/translated_full.md`
-   - 使用标准 Markdown 格式
-   - 保留所有 LaTeX 格式标记
+   - 确保所有 LaTeX 格式标记完整保留
 
-## Placeholder 保护模式
+## 辅助工具代码
 
-使用以下代码保护公式和特殊元素（可以直接在翻译前后调用）：
+以下代码用于保护和恢复公式（你可以直接使用）：
 
 ```python
 """
@@ -114,202 +115,49 @@ def restore_placeholders(content: str, placeholder_map: Dict[str, str]) -> str:
     for placeholder, original in placeholder_map.items():
         content = content.replace(placeholder, original)
     return content
-
-# 使用示例
-if __name__ == "__main__":
-    text = r"""
-    The loss function is $\mathcal{L}(\theta) = \sum_{i=1}^n \ell_i$ where
-    $$
-    \ell_i = \log p(y_i | x_i)
-    $$
-    See \cite{vaswani2017attention} and Figure~\ref{fig:model}.
-    """
-
-    # 保护
-    protected, pmap = protect_formulas(text)
-    print("Protected:", protected)
-
-    # 翻译 (这里模拟)
-    translated = protected.replace("The loss function is", "损失函数是")
-
-    # 恢复
-    final = restore_placeholders(translated, pmap)
-    print("Final:", final)
 ```
 
-## 翻译策略
+## 执行步骤
 
-### 分批处理
+你需要自主完成翻译任务。建议步骤：
 
-对于长文档，按章节分批翻译：
+### 1. 准备阶段
+- 读取 `01_source/main_preprocessed.tex`
+- 使用 `protect_formulas()` 保护公式和引用
+- 保存 placeholder 映射表（可选，用于调试）
 
-```python
-def split_by_sections(content: str) -> list:
-    """按章节分割内容"""
-    sections = []
+### 2. 翻译阶段
+**你应该自主决定如何翻译**。以下是建议的翻译要求：
 
-    # 匹配 \section{...}, \subsection{...} 等
-    pattern = r'(\\(?:section|subsection|subsubsection)\{[^}]+\})'
-
-    parts = re.split(pattern, content)
-
-    # 重组：每个章节 = 标题 + 内容
-    for i in range(1, len(parts), 2):
-        if i + 1 < len(parts):
-            sections.append({
-                'title': parts[i],
-                'content': parts[i + 1]
-            })
-
-    return sections
-```
-
-### 翻译提示词模板
-
-使用以下提示词进行翻译（根据实际情况调整）：
-
-```
-你是一位专业的 AI 领域学术论文翻译专家。请将以下英文 LaTeX 内容翻译成中文 Markdown。
-
-**重要要求**:
+**翻译质量要求**：
 1. 保持学术语气和正式用语
-2. **不要翻译或修改任何被 [[...]] 包围的 placeholder**
+2. **绝对不要翻译或修改任何被 [[...]] 包围的 placeholder**
 3. 技术术语首次出现时标注英文，例如："注意力机制（Attention Mechanism）"
 4. 模型名称保留英文：Transformer, BERT, GPT
 5. 数据集名称保留英文：ImageNet, WMT 2014
-6. 确保译文通顺、准确、专业
+6. 保持 Markdown 格式：章节标题使用 ##, ###
+7. 段落之间空一行
+8. 确保译文通顺、准确、专业
 
-**待翻译内容**:
-```
-{protected_content}
-```
+**分批策略建议**（可选）：
+- 如果文档很长（> 50KB），考虑按章节分批翻译
+- 每次翻译一个章节，最后合并结果
+- 保持章节间的术语一致性
 
-**翻译**:
-```
+### 3. 恢复阶段
+- 使用 `restore_placeholders()` 恢复公式和引用
+- 得到最终的翻译结果
 
-### 术语一致性
+### 4. 保存阶段
+- 保存到 `03_translated/translated_full.md`
+- 确保文件编码为 UTF-8
 
-维护术语表确保全文一致：
+## 输出格式示例
 
-```python
-# 术语映射表（可以预定义或在翻译过程中构建）
-TERM_MAP = {
-    "transformer": "Transformer",
-    "attention mechanism": "注意力机制",
-    "self-attention": "自注意力",
-    "encoder": "编码器",
-    "decoder": "解码器",
-    "multi-head attention": "多头注意力",
-    "feed-forward": "前馈",
-    "residual connection": "残差连接",
-    "layer normalization": "层归一化",
-}
-
-def apply_terminology(text: str, term_map: dict) -> str:
-    """应用术语一致性（可选的后处理）"""
-    # 这里可以实现术语替换逻辑
-    # 注意：需要智能处理，避免过度替换
-    return text
-```
-
-## 完整执行流程
-
-```python
-from pathlib import Path
-import json
-
-def translate_latex_to_chinese(
-    input_file: str,
-    output_file: str,
-    arxiv_id: str
-):
-    """完整的翻译流程"""
-
-    # 1. 读取预处理后的 LaTeX
-    print("Reading preprocessed LaTeX...")
-    content = Path(input_file).read_text(encoding='utf-8')
-
-    # 2. 保护特殊元素
-    print("Protecting formulas and special elements...")
-    protected_content, placeholder_map = protect_formulas(content)
-
-    # 保存 placeholder 映射（用于调试）
-    with open(f"output/arxiv_{arxiv_id}/metadata/placeholder_map.json", "w") as f:
-        json.dump(placeholder_map, f, indent=2, ensure_ascii=False)
-
-    # 3. 分批翻译
-    print("Translating content...")
-    sections = split_by_sections(protected_content)
-
-    translated_sections = []
-    for i, section in enumerate(sections):
-        print(f"  Translating section {i+1}/{len(sections)}...")
-
-        # 构建提示词
-        prompt = f"""你是一位专业的 AI 领域学术论文翻译专家。请将以下英文 LaTeX 内容翻译成中文 Markdown。
-
-**重要要求**:
-1. 保持学术语气和正式用语
-2. **不要翻译或修改任何被 [[...]] 包围的 placeholder**
-3. 技术术语首次出现时标注英文，例如："注意力机制（Attention Mechanism）"
-4. 模型名称保留英文：Transformer, BERT, GPT
-5. 确保译文通顺、准确、专业
-
-**待翻译内容**:
-{section['title']}
-
-{section['content']}
-
-**翻译**:
-"""
-
-        # 调用 Claude API 进行翻译
-        # translated = call_claude_api(prompt)  # 你需要实现这个
-
-        # 这里模拟翻译结果
-        translated = f"# 翻译后的章节 {i+1}\n\n（翻译内容）"
-
-        translated_sections.append(translated)
-
-    # 4. 合并翻译结果
-    print("Merging translated sections...")
-    full_translation = "\n\n".join(translated_sections)
-
-    # 5. 恢复 placeholder
-    print("Restoring formulas and special elements...")
-    final_content = restore_placeholders(full_translation, placeholder_map)
-
-    # 6. 保存结果
-    print(f"Saving to {output_file}...")
-    Path(output_file).parent.mkdir(parents=True, exist_ok=True)
-    Path(output_file).write_text(final_content, encoding='utf-8')
-
-    print(f"Translation complete!")
-    return final_content
-
-# 使用
-if __name__ == "__main__":
-    import sys
-    if len(sys.argv) != 2:
-        print("Usage: python translate.py <arxiv_id>")
-        sys.exit(1)
-
-    arxiv_id = sys.argv[1]
-    input_file = f"output/arxiv_{arxiv_id}/01_source/main_preprocessed.tex"
-    output_file = f"output/arxiv_{arxiv_id}/03_translated/translated_full.md"
-
-    translate_latex_to_chinese(input_file, output_file, arxiv_id)
-```
-
-## 输出格式
-
-生成的 `translated_full.md` 应该是标准的 Markdown 格式：
+生成的 `translated_full.md` 应该类似：
 
 ```markdown
-# 标题：Attention Is All You Need
-
-## 作者
-Ashish Vaswani, Noam Shazeer, ...
+# Attention Is All You Need（注意力机制就是你需要的一切）
 
 ## 摘要
 
@@ -317,79 +165,61 @@ Ashish Vaswani, Noam Shazeer, ...
 
 ## 1. 引言
 
-循环神经网络、长短期记忆网络（Long Short-Term Memory, LSTM）\cite{hochreiter1997long} 和门控循环单元（Gated Recurrent Unit, GRU）\cite{cho2014learning} 已经成为序列建模和转换问题（如语言建模和机器翻译）的最先进方法 \cite{sutskever2014sequence,bahdanau2014neural}。
+循环神经网络、长短期记忆网络（Long Short-Term Memory, LSTM）\cite{hochreiter1997long} 和门控循环单元（Gated Recurrent Unit, GRU）\cite{cho2014learning} 已经成为序列建模和转换问题的最先进方法。
 
-Transformer 模型遵循这种整体架构，在编码器和解码器中都使用堆叠的自注意力（Self-Attention）和逐点全连接层，如图~\ref{fig:architecture} 所示。
+损失函数定义为 $\mathcal{L}(\theta) = \sum_{i=1}^n \ell_i$，其中：
+
+$$
+\ell_i = \log p(y_i | x_i)
+$$
 
 ...
 ```
 
-## 验证流程
+## 验证标准
 
-完成后，检查：
+完成后，验证以下内容：
 
-1. **文件存在且非空**
-   ```bash
-   ls -lh output/arxiv_{arxiv_id}/03_translated/translated_full.md
-   # 应该 > 50KB
-   ```
+### 1. 文件完整性
+- ✓ `03_translated/translated_full.md` 存在且非空
+- ✓ 文件大小合理（译文应 > 原文的 80%）
 
-2. **所有章节已翻译**
-   ```bash
-   # 检查中文内容占比
-   python -c "
-   import re
-   content = open('output/arxiv_{arxiv_id}/03_translated/translated_full.md').read()
-   chinese_chars = len(re.findall(r'[\u4e00-\u9fff]', content))
-   total_chars = len(content)
-   print(f'Chinese: {chinese_chars}/{total_chars} ({chinese_chars/total_chars*100:.1f}%)')
-   "
-   # 应该 > 30%
-   ```
+### 2. 翻译质量
+- ✓ 中文内容占比 > 30%
+- ✓ 保持学术语气
+- ✓ 技术术语标注英文
 
-3. **公式完整性**
-   ```bash
-   # 检查 $ 符号配对
-   python -c "
-   content = open('output/arxiv_{arxiv_id}/03_translated/translated_full.md').read()
-   inline_count = content.count('\$') - content.count('\$\$') * 2
-   print(f'Inline math: {inline_count} (should be even)')
-   display_count = content.count('\$\$') / 2
-   print(f'Display math: {display_count} pairs')
-   "
-   ```
+### 3. 公式完整性
+- ✓ 行内公式 `$...$` 配对（数量应为偶数）
+- ✓ 块级公式 `$$...$$` 配对
+- ✓ 公式内容与原文一致
 
-4. **引用标记保留**
-   ```bash
-   # 检查 \cite 和 \ref 数量
-   grep -o '\\cite{' output/arxiv_{arxiv_id}/03_translated/translated_full.md | wc -l
-   grep -o '\\ref{' output/arxiv_{arxiv_id}/03_translated/translated_full.md | wc -l
-   ```
+### 4. 引用保留
+- ✓ `\cite{...}` 标记保留
+- ✓ `\ref{...}` 和 `\label{...}` 标记保留
+- ✓ 数量与原文一致
 
-5. **文件大小合理**
-   ```bash
-   # 译文应该比原文略长（中文字符 vs 英文单词）
-   wc -c output/arxiv_{arxiv_id}/01_source/main_preprocessed.tex
-   wc -c output/arxiv_{arxiv_id}/03_translated/translated_full.md
-   # 译文应该 > 原文的 80%
-   ```
+### 5. 格式正确
+- ✓ 章节标题使用 Markdown 格式
+- ✓ 段落之间有空行
+- ✓ 列表、代码块等格式正确
 
 ## 完成标志
+
+输出类似以下信息：
 
 ```
 ✅ LaTeX 翻译完成
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 📄 翻译统计:
-  · 原文大小: {source_size} KB
-  · 译文大小: {translated_size} KB
-  · 章节数量: {section_count}
-  · 翻译耗时: {duration}
+  · 原文大小: XX KB
+  · 译文大小: YY KB
+  · 章节数量: N 个
 
 🔒 保护元素:
-  · 行内公式: {inline_math_count} 个
-  · 块级公式: {display_math_count} 个
-  · 引用标记: {citation_count} 个
-  · 图片引用: {figure_count} 个
+  · 行内公式: XX 个
+  · 块级公式: YY 个
+  · 引用标记: ZZ 个
 
 ✅ 验证通过:
   ✓ 公式格式完整 ($ 配对)
@@ -403,32 +233,9 @@ Transformer 模型遵循这种整体架构，在编码器和解码器中都使�
 ✨ 准备就绪，可以进行内容分析
 ```
 
-## 常见问题
+## 注意事项
 
-### 1. 公式被破坏
-
-如果发现公式格式错误：
-- 检查 placeholder_map.json 确认保护是否成功
-- 检查翻译 API 是否修改了 placeholder
-- 调整正则表达式模式
-
-### 2. 术语不一致
-
-如果术语翻译不统一：
-- 使用 `TERM_MAP` 预定义常见术语
-- 在提示词中明确要求术语一致性
-- 考虑后处理阶段统一术语
-
-### 3. 翻译速度慢
-
-如果翻译耗时过长：
-- 增加分批大小
-- 使用更快的模型
-- 考虑并行处理多个章节
-
-## 依赖项
-
-```bash
-pip install anthropic  # 或其他 AI API 客户端
-# 标准库: re, uuid, pathlib, json
-```
+1. **绝对不要修改 placeholder**：翻译时必须保持 `[[...]]` 格式的 placeholder 完全不变
+2. **保持一致性**：相同术语在全文中翻译应保持一致
+3. **检查配对**：翻译后检查公式符号是否配对
+4. **分批处理**：长文档建议分批翻译，避免上下文窗口限制
