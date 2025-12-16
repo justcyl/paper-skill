@@ -137,35 +137,39 @@ def main():
         sys.exit(1)
 
     arxiv_id = extract_arxiv_id(sys.argv[1])
-    output_dir = f"/Users/chenyl/project/paper-skill/ArxivPaperTranslator/output/arxiv_{arxiv_id}/01_source"
+
+    # 获取项目根目录（脚本在 scripts/ 目录中）
+    script_dir = Path(__file__).parent
+    project_root = script_dir.parent
+    output_dir = project_root / "output" / f"arxiv_{arxiv_id}" / "01_source"
 
     # 创建目录
-    Path(output_dir).mkdir(parents=True, exist_ok=True)
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     try:
         # 1. 下载源码
         print(f"Downloading ArXiv paper {arxiv_id}...")
-        tar_path = download_arxiv_source(arxiv_id, output_dir)
+        tar_path = download_arxiv_source(arxiv_id, str(output_dir))
 
         # 2. 获取元数据
         print("Fetching metadata...")
         metadata = fetch_metadata(arxiv_id)
 
-        metadata_path = Path(output_dir) / "metadata.json"
+        metadata_path = output_dir / "metadata.json"
         with open(metadata_path, "w", encoding="utf-8") as f:
             json.dump(metadata, f, indent=2, ensure_ascii=False)
         print(f"Metadata saved to {metadata_path}")
 
         # 3. 查找主文件
         print("Finding main LaTeX file...")
-        main_file = find_main_tex_file(output_dir)
+        main_file = find_main_tex_file(str(output_dir))
         print(f"Main file found: {main_file}")
 
         # 4. 生成文件清单
         print("Generating file list...")
-        file_list = generate_file_list(output_dir)
+        file_list = generate_file_list(str(output_dir))
 
-        file_list_path = Path(output_dir) / "file_list.json"
+        file_list_path = output_dir / "file_list.json"
         with open(file_list_path, "w", encoding="utf-8") as f:
             json.dump(file_list, f, indent=2)
         print(f"File list saved to {file_list_path}")

@@ -38,11 +38,10 @@ graph TB
         TodoList["📝 TodoList<br/>任务管理"]
     end
 
-    %% MCP工具层
-    subgraph MCPTools["MCP 工具服务器 & 外部工具"]
+    %% 外部工具层
+    subgraph ExternalTools["外部工具"]
         direction LR
         ArxivAPI["📚 ArXiv API<br/>源码下载"]
-        ExaSearch["🌐 Exa Search<br/>Web搜索"]
         ImageMagick["🖼️ ImageMagick<br/>图像转换"]
         MathJax["📐 MathJax<br/>数学公式渲染"]
     end
@@ -61,8 +60,6 @@ graph TB
     LeadAgent <-->|维护| TodoList
 
     S1 -.调用.-> ArxivAPI
-    S2 -.调用.-> ExaSearch
-    S3 -.调用.-> ExaSearch
     S4 -.调用.-> ImageMagick
     S5 -.调用.-> MathJax
 
@@ -88,13 +85,12 @@ graph TB
     style S5 fill:#D4E8F0,stroke:#666,stroke-width:1px,color:#333
     style Memory fill:#E8E8E8,stroke:#666,stroke-width:1px,color:#333
     style ArxivAPI fill:#E8E8E8,stroke:#666,stroke-width:1px,color:#333
-    style ExaSearch fill:#E8E8E8,stroke:#666,stroke-width:1px,color:#333
     style ImageMagick fill:#E8E8E8,stroke:#666,stroke-width:1px,color:#333
     style MathJax fill:#E8E8E8,stroke:#666,stroke-width:1px,color:#333
 
     style UserInterface fill:#F5F5F5,stroke:#999,stroke-width:1px
     style MultiAgent fill:#F5F5F5,stroke:#999,stroke-width:2px
-    style MCPTools fill:#F5F5F5,stroke:#999,stroke-width:1px
+    style ExternalTools fill:#F5F5F5,stroke:#999,stroke-width:1px
     style Subagents fill:#FAFAFA,stroke:#CCC,stroke-width:1px
     style UserRequest fill:#FFF,stroke:#999,stroke-width:1px,color:#333
     style FinalOutput fill:#FFF,stroke:#999,stroke-width:1px,color:#333
@@ -254,10 +250,10 @@ graph LR
 | 子代理 | 主要职责 | 输入 | 输出 | 依赖工具 |
 |-------|---------|------|------|---------|
 | **arxiv-downloader-plus** | 下载源码和元数据 | ArXiv ID | *.tex<br/>file_list.json<br/>metadata.json | scripts/download_arxiv.py<br/>ArXiv API |
-| **latex-to-chinese-md** | 将 LaTeX 翻译为中文 Markdown | 主 .tex 文件 | translated_full.md<br/>figures.json<br/>table_*.html | Claude API (Agent 自主) |
-| **content-analyzer** | 生成多层级摘要 | translated_full.md | sentence_summaries.json<br/>paragraph_summaries.json<br/>section_summaries.json | Claude API (Agent 自主) |
-| **resource-processor** | 处理图像为 web 格式 | file_list.json<br/>原始图像 | images/*.png<br/>image_mapping.json | scripts/image_processing/process_images.py<br/>ImageMagick<br/>pdf2image<br/>Pillow |
-| **html-generator** | 生成交互式 HTML 页面 | translated_full.md<br/>所有 JSON 文件 | paper_translated.html | Claude API (Agent 自主)<br/>MathJax<br/>双栏布局 |
+| **latex-to-chinese-md** | 将 LaTeX 翻译为中文 Markdown | 主 .tex 文件 | translated_full.md<br/>figures.json<br/>table_*.html | Agent 自主翻译 |
+| **content-analyzer** | 生成多层级摘要 | translated_full.md | sentence_summaries.json<br/>paragraph_summaries.json<br/>section_summaries.json | Agent 自主分析 |
+| **resource-processor** | 处理图像为 web 格式 | file_list.json<br/>原始图像 | images/*.png<br/>image_mapping.json | scripts/process_images.py<br/>ImageMagick<br/>pdf2image<br/>Pillow |
+| **html-generator** | 生成交互式 HTML 页面 | translated_full.md<br/>所有 JSON 文件 | paper_translated.html | Agent 自主生成<br/>MathJax<br/>双栏布局 |
 
 ## 技术栈
 
@@ -271,7 +267,6 @@ graph LR
 
 ### 外部依赖
 - **ArXiv API**: 下载论文源码
-- **MCP 工具**: Exa Search（可选）
 - **系统工具**: wget, tar, gunzip, ImageMagick
 
 ### 数据格式

@@ -210,7 +210,10 @@ def process_images(arxiv_id: str) -> Dict:
     Returns:
         图像映射字典
     """
-    base_dir = Path(f"/Users/chenyl/project/paper-skill/ArxivPaperTranslator/output/arxiv_{arxiv_id}")
+    # 获取项目根目录
+    script_dir = Path(__file__).parent
+    project_root = script_dir.parent
+    base_dir = project_root / "output" / f"arxiv_{arxiv_id}"
     source_dir = base_dir / "01_source"
     output_dir = base_dir / "04_assets/images"
 
@@ -361,9 +364,8 @@ def main():
         print("  sudo apt-get install imagemagick poppler-utils  # Ubuntu/Debian")
 
     print("\n输出目录:")
-    base_dir = Path(f"/Users/chenyl/project/paper-skill/ArxivPaperTranslator/output/arxiv_{arxiv_id}")
-    print(f"  图像: {base_dir / '04_assets/images/'}")
-    print(f"  映射: {base_dir / '04_assets/image_mapping.json'}")
+    print(f"  图像: {result['statistics']['converted']} 个已转换")
+    print(f"  映射文件已生成")
 
 if __name__ == "__main__":
     main()
