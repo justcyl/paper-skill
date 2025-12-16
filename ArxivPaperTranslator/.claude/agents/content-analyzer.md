@@ -57,8 +57,7 @@ description: Generate multi-level summaries for translated documents
     }
   ],
   "statistics": {
-    "total_sentences": 200,
-    "avg_label_length": 4.5
+    "total_sentences": 200
   }
 }
 ```
@@ -100,8 +99,7 @@ description: Generate multi-level summaries for translated documents
     }
   ],
   "statistics": {
-    "total_paragraphs": 50,
-    "avg_summary_length": 12.5
+    "total_paragraphs": 50
   }
 }
 ```
@@ -140,8 +138,7 @@ description: Generate multi-level summaries for translated documents
     }
   ],
   "statistics": {
-    "total_sections": 8,
-    "avg_summary_length": 13.5
+    "total_sections": 8
   }
 }
 ```
@@ -195,123 +192,7 @@ description: Generate multi-level summaries for translated documents
 - 使用提供的提示词模板
 - 保存到 `03_SUMMARIES/section_summaries.json`
 
-## 辅助工具代码
 
-以下是分句和章节提取的辅助代码（你可以直接使用）：
-
-### 1. 中文分句
-
-```python
-"""
-中文分句：处理含有数学公式的文本
-"""
-
-import re
-from typing import List
-
-def split_chinese_sentences(text: str) -> List[str]:
-    """
-    中文分句，避免在公式中间断句
-
-    策略：
-    1. 先保护公式（替换为 placeholder）
-    2. 按标点符号分句
-    3. 恢复公式
-    """
-    # 保护公式
-    formula_pattern = r'\$[^\$]+\$|\$\$[^\$]+\$\$'
-    formulas = []
-
-    def save_formula(match):
-        idx = len(formulas)
-        formulas.append(match.group(0))
-        return f"<<FORMULA_{idx}>>"
-
-    protected_text = re.sub(formula_pattern, save_formula, text)
-
-    # 分句（按句号、问号、感叹号）
-    sentence_endings = r'([。！？!?])'
-    sentences = re.split(sentence_endings, protected_text)
-
-    # 合并标点符号
-    result = []
-    for i in range(0, len(sentences)-1, 2):
-        if i+1 < len(sentences):
-            result.append(sentences[i] + sentences[i+1])
-    if len(sentences) % 2 == 1:
-        result.append(sentences[-1])
-
-    # 恢复公式
-    def restore_formula(match):
-        idx = int(match.group(1))
-        return formulas[idx]
-
-    restored_sentences = [
-        re.sub(r'<<FORMULA_(\d+)>>', restore_formula, sent).strip()
-        for sent in result if sent.strip()
-    ]
-
-    return restored_sentences
-```
-
-### 2. 段落分割
-
-```python
-"""
-段落分割
-"""
-
-def split_paragraphs(text: str) -> List[dict]:
-    """按双换行符分割段落"""
-    paragraphs = re.split(r'\n\s*\n', text.strip())
-
-    result = []
-    for i, para in enumerate(paragraphs):
-        para = para.strip()
-        if para:
-            result.append({
-                'para_id': f'para_{i+1:03d}',
-                'paragraph': para,
-                'char_count': len(para)
-            })
-
-    return result
-```
-
-### 3. 章节提取
-
-```python
-"""
-从 Markdown 中提取章节
-"""
-
-def extract_sections_from_markdown(markdown: str) -> List[dict]:
-    """提取 Markdown 中的章节"""
-    sections = []
-    lines = markdown.split('\n')
-
-    current_section = None
-    for line in lines:
-        # 匹配 ## 或 ### 章节标题
-        if re.match(r'^#{2,3}\s+', line):
-            if current_section:
-                sections.append(current_section)
-
-            # 提取标题
-            title = re.sub(r'^#{2,3}\s+', '', line).strip()
-            current_section = {
-                'section_id': f'section_{len(sections)+1:02d}',
-                'section_title': title,
-                'content': ''
-            }
-        elif current_section:
-            current_section['content'] += line + '\n'
-
-    if current_section:
-        sections.append(current_section)
-
-    return sections
-```
 
 ## 验证标准
 

@@ -93,7 +93,6 @@ python scripts/image_processing/process_images.py <arxiv_id>
 
 ✅ 验证通过:
   ✓ 所有图像可打开
-  ✓ 单个图像 < 2MB
   ✓ 映射文件格式正确
 
 ✨ 准备就绪，可以生成 HTML
@@ -103,18 +102,7 @@ python scripts/image_processing/process_images.py <arxiv_id>
 
 ### 1. pdf2image 安装失败
 
-如果无法安装 pdf2image：
-```bash
-# 需要先安装 poppler
-# macOS
-brew install poppler
-
-# Ubuntu/Debian
-sudo apt-get install poppler-utils
-
-# 然后安装 pdf2image
-pip install pdf2image
-```
+根据系统自主安装相应框架
 
 ### 2. ImageMagick 权限问题
 
