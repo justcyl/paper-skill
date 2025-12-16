@@ -16,16 +16,15 @@ description: Generate interactive HTML with multi-level summaries
    - 转换为 HTML 格式
    - 保持所有格式和结构
 
-2. **整合段落摘要数据**
+2. **整合摘要数据**
+   - 句子级摘要（悬停显示）
    - 段落级摘要（右侧边栏显示）
-   - 关键词标签
-   - 中英文对照
+   - 章节级摘要（目录导航）
 
 3. **注入交互功能**
    - 鼠标悬停摘要高亮对应段落
    - 点击摘要滚动到对应段落
    - 滚动同步：当前段落的摘要自动高亮
-   - 中英对照切换
    - 侧边栏折叠/展开
 
 4. **配置 MathJax**
@@ -60,22 +59,22 @@ def load_data(arxiv_id: str) -> Dict:
     base_dir = f"output/arxiv_{arxiv_id}"
     data = {}
 
-    # 读取翻译内容（优先使用 translated_full.md，如果不存在则合并各章节）
-    translated_full = Path(f"{base_dir}/03_translated/translated_full.md")
+    # 读取翻译内容
+    translated_full = Path(f"{base_dir}/02_translated/translated_full.md")
     if translated_full.exists():
         data['translated'] = translated_full.read_text()
     else:
-        # 合并各章节 Markdown 文件
-        sections = sorted(Path(f"{base_dir}/03_translated").glob("section_*.md"))
-        data['translated'] = "\n\n".join([s.read_text() for s in sections])
+        raise FileNotFoundError(f"Translation file not found: {translated_full}")
 
-    # 读取段落摘要数据
-    with open(f"{base_dir}/03_translated/paragraph_summaries.json") as f:
+    # 读取摘要数据
+    with open(f"{base_dir}/03_SUMMARIES/sentence_summaries.json") as f:
+        data['sentence_summaries'] = json.load(f)
+
+    with open(f"{base_dir}/03_SUMMARIES/paragraph_summaries.json") as f:
         data['paragraph_summaries'] = json.load(f)
 
-    # 读取段落映射（中英文对照）
-    with open(f"{base_dir}/03_translated/paragraph_mapping.json") as f:
-        data['paragraph_mapping'] = json.load(f)
+    with open(f"{base_dir}/03_SUMMARIES/section_summaries.json") as f:
+        data['section_summaries'] = json.load(f)
 
     # 读取元数据
     with open(f"{base_dir}/01_source/metadata.json") as f:
@@ -122,25 +121,16 @@ def generate_html(arxiv_id: str):
     template = Path("templates/paper_template.html").read_text()
 
     # 准备 JSON 数据
+    sentence_summaries = json.dumps(data['sentence_summaries']['summaries'], ensure_ascii=False)
     paragraph_summaries = json.dumps(data['paragraph_summaries']['summaries'], ensure_ascii=False)
-
-    # 准备段落映射数据（如果存在 'paragraphs' 键则使用，否则直接使用 sections）
-    if 'paragraphs' in data['paragraph_mapping']:
-        paragraph_mapping = json.dumps(data['paragraph_mapping']['paragraphs'], ensure_ascii=False)
-    elif 'sections' in data['paragraph_mapping']:
-        # 展平 sections 数据结构
-        all_paragraphs = []
-        for section in data['paragraph_mapping']['sections']:
-            all_paragraphs.extend(section.get('paragraphs', []))
-        paragraph_mapping = json.dumps(all_paragraphs, ensure_ascii=False)
-    else:
-        paragraph_mapping = '[]'
+    section_summaries = json.dumps(data['section_summaries']['summaries'], ensure_ascii=False)
 
     # 替换模板变量
     final_html = template.replace('{{TITLE}}', data['metadata']['title'])
     final_html = final_html.replace('{{CONTENT}}', html_content)
+    final_html = final_html.replace('{{SENTENCE_SUMMARIES}}', sentence_summaries)
     final_html = final_html.replace('{{PARAGRAPH_SUMMARIES}}', paragraph_summaries)
-    final_html = final_html.replace('{{PARAGRAPH_MAPPING}}', paragraph_mapping)
+    final_html = final_html.replace('{{SECTION_SUMMARIES}}', section_summaries)
 
     # 保存文件
     output_dir = Path(f"output/arxiv_{arxiv_id}/05_final")
@@ -174,15 +164,15 @@ if __name__ == "__main__":
 - **鼠标悬停高亮**：鼠标移到摘要卡片上时，左侧对应段落高亮
 - **点击跳转**：点击摘要卡片，页面滚动到对应段落
 - **滚动同步**：页面滚动时，当前可见段落的摘要卡片自动高亮
-- **中英对照**：点击按钮切换显示/隐藏英文原文
 - **侧边栏切换**：可以隐藏/显示整个摘要侧边栏
 
 ### 3. 数据结构
 模板需要以下数据：
 - `{{TITLE}}`：论文标题
 - `{{CONTENT}}`：转换后的 HTML 内容
-- `{{PARAGRAPH_SUMMARIES}}`：段落摘要 JSON 数组
-- `{{PARAGRAPH_MAPPING}}`：段落映射 JSON 数组（中英文对照）
+- `{{SENTENCE_SUMMARIES}}`：句子级摘要 JSON 数组（1-6字）
+- `{{PARAGRAPH_SUMMARIES}}`：段落级摘要 JSON 数组（4-16字）
+- `{{SECTION_SUMMARIES}}`：章节级摘要 JSON 数组（4-16字）
 
 ### 4. JavaScript 初始化流程
 1. `initParagraphStructure()`：为每个段落添加容器和 data-para-id
@@ -217,7 +207,6 @@ if __name__ == "__main__":
   ✓ 鼠标悬停高亮对应段落
   ✓ 点击摘要滚动到段落
   ✓ 滚动同步高亮摘要卡片
-  ✓ 中英对照切换
   ✓ 侧边栏折叠/展开
 
 💾 输出:

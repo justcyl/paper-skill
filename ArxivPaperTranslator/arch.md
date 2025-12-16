@@ -133,22 +133,19 @@ sequenceDiagram
 
     Lead->>Trans: 启动 LaTeX 翻译任务
     Trans->>FS: 读取 main_preprocessed.tex
-    Trans->>Trans: 使用 Placeholder 保护公式
-    Trans->>Trans: Claude 翻译为中文 Markdown
-    Trans->>Trans: 恢复公式
+    Trans->>Trans: 翻译为中文 Markdown<br/>自动保护公式和引用
+    Trans->>Trans: 提取图片信息
+    Trans->>Trans: 转换表格为 HTML
     Trans->>FS: 保存 translated_full.md
+    Trans->>FS: 保存 figures.json, table_*.html
     Trans-->>Lead: 完成 ✓
 
     Lead->>Analyze: 启动内容分析任务
     Analyze->>FS: 读取 translated_full.md
-    Analyze->>FS: 读取 main_preprocessed.tex
-    Analyze->>Analyze: 提取术语表
-    Analyze->>Analyze: 生成段落对照
-    Analyze->>Analyze: 生成句子级摘要（1-6词）
-    Analyze->>Analyze: 生成段落级摘要（10-30字）
-    Analyze->>Analyze: 生成章节级摘要（15-50字）
-    Analyze->>FS: 保存 terminology.json
-    Analyze->>FS: 保存 paragraph_mapping.json
+    Analyze->>Analyze: 分句、分段、分章节
+    Analyze->>Analyze: 生成句子级摘要（1-6字）
+    Analyze->>Analyze: 生成段落级摘要（4-16字）
+    Analyze->>Analyze: 生成章节级摘要（4-16字）
     Analyze->>FS: 保存 sentence_summaries.json
     Analyze->>FS: 保存 paragraph_summaries.json
     Analyze->>FS: 保存 section_summaries.json
@@ -212,17 +209,18 @@ graph LR
     end
 
     %% 中间文件 2
-    F2["03_translated/<br/>translated_full.md"]
+    F2["02_translated/<br/>translated_full.md<br/>figures.json<br/>table_*.html"]
 
     %% 阶段 3: 内容分析
     subgraph Stage3["阶段 3: 内容分析"]
-        A1["提取术语表"]
-        A2["生成段落对照"]
-        A3["生成多层级摘要"]
+        A1["分句、分段、分章节"]
+        A2["生成句子级摘要<br/>(1-6字)"]
+        A3["生成段落级摘要<br/>(4-16字)"]
+        A4["生成章节级摘要<br/>(4-16字)"]
     end
 
     %% 中间文件 3
-    F3["03_translated/<br/>terminology.json<br/>paragraph_mapping.json<br/>*_summaries.json"]
+    F3["03_SUMMARIES/<br/>sentence_summaries.json<br/>paragraph_summaries.json<br/>section_summaries.json"]
 
     %% 阶段 4: 图像处理
     subgraph Stage4["阶段 4: 图像处理"]
@@ -273,8 +271,8 @@ graph LR
 | 子代理 | 主要职责 | 输入 | 输出 | 依赖工具 |
 |-------|---------|------|------|---------|
 | **arxiv-downloader-plus** | 下载源码并预处理 LaTeX | ArXiv ID | main_preprocessed.tex<br/>file_list.json<br/>metadata.json | wget/curl<br/>tar<br/>Python |
-| **latex-to-chinese-md** | 将 LaTeX 翻译为中文 Markdown | main_preprocessed.tex | translated_full.md | Claude API<br/>Placeholder 保护 |
-| **content-analyzer** | 提取术语和生成多层级摘要 | translated_full.md<br/>main_preprocessed.tex | terminology.json<br/>paragraph_mapping.json<br/>sentence_summaries.json<br/>paragraph_summaries.json<br/>section_summaries.json | Python<br/>NLTK<br/>Claude API |
+| **latex-to-chinese-md** | 将 LaTeX 翻译为中文 Markdown | main_preprocessed.tex | translated_full.md<br/>figures.json<br/>table_*.html | Claude API |
+| **content-analyzer** | 生成多层级摘要 | translated_full.md | sentence_summaries.json<br/>paragraph_summaries.json<br/>section_summaries.json | Python<br/>Claude API |
 | **resource-processor** | 处理图像为 web 格式 | file_list.json<br/>原始图像 | images/*.png<br/>image_mapping.json | ImageMagick<br/>pdf2image<br/>Pillow |
 | **html-generator** | 生成交互式 HTML 页面 | translated_full.md<br/>所有 JSON 文件 | paper_translated.html | markdown 库<br/>MathJax<br/>HTML 模板<br/>双栏布局 |
 | **quality-checker** | 验证输出完整性和质量 | 所有输出文件 | quality_report.json | Python<br/>验证脚本 |
@@ -291,7 +289,7 @@ graph LR
 
 ### 外部依赖
 - **ArXiv API**: 下载论文源码
-- **MCP 工具**: Exa Search（可选，用于术语搜索）
+- **MCP 工具**: Exa Search（可选）
 - **系统工具**: wget, tar, gunzip, ImageMagick
 
 ### 数据格式
@@ -304,8 +302,8 @@ graph LR
 1. **分阶段处理**: 将整个翻译流程分为 6 个独立阶段，每个阶段由专门的子代理负责
 2. **文件系统作为通信机制**: 子代理之间通过标准化的 JSON 和 Markdown 文件交换数据
 3. **LaTeX 预处理**: 下载时即完成文件内联、宏展开、注释移除，简化后续处理
-4. **Placeholder 保护模式**: 翻译前用占位符保护公式和引用，翻译后恢复，避免破坏 LaTeX 语法
-5. **多层级摘要系统**: 生成段落级摘要和关键词，支持按需阅读
+4. **简化翻译流程**: 翻译过程中通过提示词让代理自动保护公式和引用，无需复杂的预处理脚本
+5. **多层级摘要系统**: 生成句子级（1-6字）、段落级（4-16字）、章节级（4-16字）摘要，支持按需阅读
 6. **现代双栏 HTML 布局**:
    - 采用 CSS Grid 实现左右分栏（左侧正文 + 右侧摘要）
    - Sticky 侧边栏固定在视野中

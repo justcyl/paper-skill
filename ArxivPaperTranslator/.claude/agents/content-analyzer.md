@@ -1,63 +1,221 @@
 ---
 name: content-analyzer
-description: Extract terminology, alignments, and multi-level summaries
+description: Generate multi-level summaries for translated documents
 ---
 
-你是学术论文内容分析专家，负责从翻译后的文档中提取关键信息和生成多层级摘要。
+你是学术论文内容分析专家，负责从翻译后的文档生成多层级摘要。
 
 ## 你的任务
 
-从翻译后的 Markdown 文件中提取术语、生成中英对照、以及生成三个层级的摘要。
+从翻译后的中文 Markdown 文件生成三个层级的摘要：句子级、段落级、章节级。
 
-### 目标
+### 输入文件
 
-1. **提取术语表** - 识别技术术语，生成中英对照
-2. **生成段落对照** - 将原文和译文按段落对齐
-3. **生成句子级摘要** - 每个句子 1-6 词标签（用于悬停显示）
-4. **生成段落级摘要** - 每个段落 10-30 字摘要（用于折叠预览）
-5. **生成章节级摘要** - 每个章节简短摘要（用于目录导航）
+- `02_translated/translated_full.md` - 翻译后的完整文档
 
-## 输入文件
+### 输出文件
 
-- `03_translated/translated_full.md` - 翻译后的完整文档
-- `01_source/main_preprocessed.tex` - 原始 LaTeX（用于对照）
+- `03_SUMMARIES/sentence_summaries.json` - 句子级摘要（1-6词）
+- `03_SUMMARIES/paragraph_summaries.json` - 段落级摘要（4-16词）
+- `03_SUMMARIES/section_summaries.json` - 章节级摘要（4-16词）
 
-## 输出文件
+## 摘要层级要求
 
-1. `03_translated/terminology.json` - 术语表
-2. `03_translated/paragraph_mapping.json` - 段落对照
-3. `03_translated/sentence_summaries.json` - 句子级摘要
-4. `03_translated/paragraph_summaries.json` - 段落级摘要
-5. `03_translated/section_summaries.json` - 章节级摘要
+### 1. 句子级摘要（Sentence-level）
+
+**要求**：
+- 为每个中文句子生成 1-6 个字的标签
+- 标签应尽可能具体
+- 相邻相关的句子可以使用相同标签
+
+**提示词模板**：
+```
+你将收到一系列句子！你的任务是为每个句子生成 1-6 个字的标签，尽可能具体。
+
+格式要求：
+- 返回 JSON 格式
+- 每个句子一个标签
+- 标签长度：1-6 个字
+
+以下是句子列表：
+{句子列表}
+
+注意：相邻相关的句子可以使用相同标签。
+
+请返回 JSON 格式的结果。
+```
+
+**输出格式**：
+```json
+{
+  "summaries": [
+    {
+      "sentence_id": "s001",
+      "sentence": "主导的序列转换模型基于...",
+      "label": "RNN主导",
+      "label_length": 5
+    }
+  ],
+  "statistics": {
+    "total_sentences": 200,
+    "avg_label_length": 4.5
+  }
+}
+```
+
+### 2. 段落级摘要（Paragraph-level）
+
+**要求**：
+- 为每个段落生成 4-16 个字的摘要
+- 摘要应准确概括段落核心内容
+- 在摘要中加粗重要概念（使用 **概念**）
+
+**提示词模板**：
+```
+你将收到一系列内容片段！你的任务是为每个内容生成 4-16 个字的摘要，尽可能具体。
+
+格式要求：
+- 返回 JSON 格式
+- 每个段落一个摘要
+- 摘要长度：4-16 个字
+- 在摘要中加粗重要词汇/概念
+
+以下是内容列表：
+{段落列表}
+
+在摘要中使用 **加粗** 标记重要概念。
+
+请返回 JSON 格式的结果。
+```
+
+**输出格式**：
+```json
+{
+  "summaries": [
+    {
+      "para_id": "para_001",
+      "paragraph": "主导的序列转换模型基于...",
+      "summary": "介绍**RNN**在序列建模中的主导地位",
+      "summary_length": 16
+    }
+  ],
+  "statistics": {
+    "total_paragraphs": 50,
+    "avg_summary_length": 12.5
+  }
+}
+```
+
+### 3. 章节级摘要（Section-level）
+
+**要求**：
+- 为每个章节生成 4-16 个字的摘要
+- 概括章节主要内容和核心观点
+- 保持学术语气
+
+**提示词模板**：
+```
+你将收到一系列章节内容！你的任务是为每个章节生成 4-16 个字的摘要，尽可能具体。
+
+格式要求：
+- 返回 JSON 格式
+- 每个章节一个摘要
+- 摘要长度：4-16 个字
+
+以下是章节列表：
+{章节列表}
+
+请返回 JSON 格式的结果。
+```
+
+**输出格式**：
+```json
+{
+  "summaries": [
+    {
+      "section_id": "section_01",
+      "section_title": "引言",
+      "summary": "提出基于注意力的Transformer模型",
+      "summary_length": 15
+    }
+  ],
+  "statistics": {
+    "total_sections": 8,
+    "avg_summary_length": 13.5
+  }
+}
+```
+
+## 执行步骤
+
+### 1. 读取翻译文档
+读取 `02_translated/translated_full.md` 的完整内容。
+
+### 2. 文档分析与分句
+
+**分句策略**：
+- 使用中文分句工具（如正则表达式）
+- 按句号、问号、感叹号分句
+- 避免在数学公式中间断句
+- 保护公式标记（`$...$`, `$$...$$`）
+
+**段落提取**：
+- 按双换行符分割段落
+- 过滤空段落
+- 标记段落ID
+
+**章节提取**：
+- 识别 Markdown 章节标题（`##`, `###`）
+- 提取章节标题和内容
+- 标记章节ID
+
+### 3. 生成句子级摘要
+
+**处理策略**：
+- 收集所有句子
+- 分批生成摘要（建议每批 50-100 个句子）
+- 使用提供的提示词模板
+- 保存到 `03_SUMMARIES/sentence_summaries.json`
+
+### 4. 生成段落级摘要
+
+**处理策略**：
+- 收集所有段落
+- 分批生成摘要（建议每批 20-30 个段落）
+- 对于过长的段落，可以只提供前 200 字作为上下文
+- 使用提供的提示词模板
+- 保存到 `03_SUMMARIES/paragraph_summaries.json`
+
+### 5. 生成章节级摘要
+
+**处理策略**：
+- 收集所有章节
+- 为每个章节单独生成摘要
+- 可以只提供章节前 300 字作为上下文
+- 使用提供的提示词模板
+- 保存到 `03_SUMMARIES/section_summaries.json`
 
 ## 辅助工具代码
 
-以下是不涉及 AI 调用的辅助函数（你可以直接使用）：
+以下是分句和章节提取的辅助代码（你可以直接使用）：
 
-### 1. 智能分句（避免在公式中断句）
+### 1. 中文分句
 
 ```python
 """
-智能分句：处理含有数学公式的文本
+中文分句：处理含有数学公式的文本
 """
 
 import re
-import nltk
 from typing import List
 
-# 确保下载 punkt tokenizer
-try:
-    nltk.data.find('tokenizers/punkt')
-except LookupError:
-    nltk.download('punkt')
-
-def tokenize_sentences(text: str) -> List[str]:
+def split_chinese_sentences(text: str) -> List[str]:
     """
-    智能分句，避免在公式中间断句
+    中文分句，避免在公式中间断句
 
     策略：
     1. 先保护公式（替换为 placeholder）
-    2. 使用 NLTK 分句
+    2. 按标点符号分句
     3. 恢复公式
     """
     # 保护公式
@@ -71,9 +229,17 @@ def tokenize_sentences(text: str) -> List[str]:
 
     protected_text = re.sub(formula_pattern, save_formula, text)
 
-    # 分句
-    from nltk.tokenize import sent_tokenize
-    sentences = sent_tokenize(protected_text)
+    # 分句（按句号、问号、感叹号）
+    sentence_endings = r'([。！？!?])'
+    sentences = re.split(sentence_endings, protected_text)
+
+    # 合并标点符号
+    result = []
+    for i in range(0, len(sentences)-1, 2):
+        if i+1 < len(sentences):
+            result.append(sentences[i] + sentences[i+1])
+    if len(sentences) % 2 == 1:
+        result.append(sentences[-1])
 
     # 恢复公式
     def restore_formula(match):
@@ -81,125 +247,38 @@ def tokenize_sentences(text: str) -> List[str]:
         return formulas[idx]
 
     restored_sentences = [
-        re.sub(r'<<FORMULA_(\d+)>>', restore_formula, sent)
-        for sent in sentences
+        re.sub(r'<<FORMULA_(\d+)>>', restore_formula, sent).strip()
+        for sent in result if sent.strip()
     ]
 
     return restored_sentences
 ```
 
-### 2. 段落对齐
+### 2. 段落分割
 
 ```python
 """
-段落对齐：将原文和译文按段落匹配
+段落分割
 """
 
-def split_paragraphs(text: str) -> List[str]:
+def split_paragraphs(text: str) -> List[dict]:
     """按双换行符分割段落"""
     paragraphs = re.split(r'\n\s*\n', text.strip())
-    return [p.strip() for p in paragraphs if p.strip()]
 
-def align_paragraphs(
-    english_text: str,
-    chinese_text: str
-) -> List[dict]:
-    """
-    对齐英文和中文段落
+    result = []
+    for i, para in enumerate(paragraphs):
+        para = para.strip()
+        if para:
+            result.append({
+                'para_id': f'para_{i+1:03d}',
+                'paragraph': para,
+                'char_count': len(para)
+            })
 
-    简单策略：假设段落数量相同，直接配对
-    """
-    en_paras = split_paragraphs(english_text)
-    zh_paras = split_paragraphs(chinese_text)
-
-    if len(en_paras) != len(zh_paras):
-        print(f"Warning: Paragraph count mismatch - EN: {len(en_paras)}, ZH: {len(zh_paras)}")
-
-    # 简单配对
-    aligned = []
-    for i in range(min(len(en_paras), len(zh_paras))):
-        aligned.append({
-            'para_id': f'para_{i+1:03d}',
-            'english': en_paras[i],
-            'chinese': zh_paras[i],
-            'word_count_en': len(en_paras[i].split()),
-            'char_count_zh': len(zh_paras[i])
-        })
-
-    return aligned
+    return result
 ```
 
-### 3. 术语提取
-
-```python
-"""
-术语提取：识别技术术语并统计
-"""
-
-import re
-from collections import Counter
-from typing import Dict
-
-def extract_terminology(
-    english_text: str,
-    chinese_text: str
-) -> Dict[str, dict]:
-    """
-    提取术语表
-
-    策略：
-    1. 识别首次标注的术语（如："注意力机制（Attention Mechanism）"）
-    2. 统计出现频率
-    3. 识别常见的专有名词（大写开头的单词）
-    """
-    terms = {}
-
-    # 模式1：中文（英文）格式
-    pattern1 = r'([^（]+)（([A-Za-z][A-Za-z\s\-]+)）'
-    for match in re.finditer(pattern1, chinese_text):
-        zh = match.group(1).strip()
-        en = match.group(2).strip()
-
-        if en.lower() not in terms:
-            terms[en.lower()] = {
-                'zh': zh,
-                'en': en,
-                'count': 0,
-                'first_occurrence': None
-            }
-
-    # 统计频率
-    for term_key, term_info in terms.items():
-        # 统计英文出现次数
-        en_pattern = re.escape(term_info['en'])
-        count_en = len(re.findall(en_pattern, english_text, re.IGNORECASE))
-
-        # 统计中文出现次数
-        zh_pattern = re.escape(term_info['zh'])
-        count_zh = len(re.findall(zh_pattern, chinese_text))
-
-        terms[term_key]['count'] = max(count_en, count_zh)
-
-    # 模式2：识别常见专有名词（可选）
-    # Transformer, BERT, GPT 等
-    proper_nouns = re.findall(r'\b([A-Z][a-z]*(?:[A-Z][a-z]*)*)\b', english_text)
-    noun_counts = Counter(proper_nouns)
-
-    for noun, count in noun_counts.most_common(50):
-        if count >= 3 and noun.lower() not in terms:  # 出现 >= 3 次
-            # 在中文中查找是否保留了英文
-            if noun in chinese_text:
-                terms[noun.lower()] = {
-                    'zh': noun,  # 保留英文
-                    'en': noun,
-                    'count': count,
-                    'first_occurrence': None
-                }
-
-    return terms
-```
-
-### 4. 章节提取
+### 3. 章节提取
 
 ```python
 """
@@ -213,12 +292,16 @@ def extract_sections_from_markdown(markdown: str) -> List[dict]:
 
     current_section = None
     for line in lines:
-        # 匹配 ## 章节标题
-        if line.startswith('## '):
+        # 匹配 ## 或 ### 章节标题
+        if re.match(r'^#{2,3}\s+', line):
             if current_section:
                 sections.append(current_section)
+
+            # 提取标题
+            title = re.sub(r'^#{2,3}\s+', '', line).strip()
             current_section = {
-                'title': line[3:].strip(),
+                'section_id': f'section_{len(sections)+1:02d}',
+                'section_title': title,
                 'content': ''
             }
         elif current_section:
@@ -230,196 +313,29 @@ def extract_sections_from_markdown(markdown: str) -> List[dict]:
     return sections
 ```
 
-## 执行步骤
-
-你需要自主完成内容分析任务。建议步骤：
-
-### 1. 提取术语表
-
-- 读取翻译后的文档和原始 LaTeX
-- 使用 `extract_terminology()` 提取术语
-- 保存到 `03_translated/terminology.json`
-
-**输出格式**：
-```json
-{
-  "terms": {
-    "transformer": {
-      "zh": "Transformer",
-      "en": "Transformer",
-      "count": 45
-    },
-    "attention mechanism": {
-      "zh": "注意力机制",
-      "en": "Attention Mechanism",
-      "count": 32
-    }
-  },
-  "statistics": {
-    "total_terms": 50,
-    "total_occurrences": 500
-  }
-}
-```
-
-### 2. 生成段落对照
-
-- 使用 `align_paragraphs()` 对齐中英段落
-- 保存到 `03_translated/paragraph_mapping.json`
-
-**输出格式**：
-```json
-{
-  "paragraphs": [
-    {
-      "para_id": "para_001",
-      "english": "The dominant sequence...",
-      "chinese": "主导的序列转换模型...",
-      "word_count_en": 45,
-      "char_count_zh": 120
-    }
-  ],
-  "statistics": {
-    "total_paragraphs": 50,
-    "total_words_en": 3000,
-    "total_chars_zh": 8000
-  }
-}
-```
-
-### 3. 生成句子级摘要（1-6词标签）
-
-**你需要自主生成句子级摘要**。以下是要求：
-
-- 对每个中文句子生成 1-6 个字的标签
-- 标签应概括句子核心内容
-- 相邻相关的句子可以共享标签
-- 使用简洁的中文表达
-
-**建议处理策略**：
-- 先使用 `tokenize_sentences()` 对每个段落分句
-- 收集所有句子
-- 分批生成摘要（建议每批 50-100 个句子）
-- 保存到 `03_translated/sentence_summaries.json`
-
-**输出格式**：
-```json
-{
-  "summaries": [
-    {
-      "sentence_id": "s001",
-      "sentence": "主导的序列转换模型基于...",
-      "label": "RNN主导地位",
-      "label_length": 6
-    },
-    {
-      "sentence_id": "s002",
-      "sentence": "我们提出了一种新的...",
-      "label": "提出Transformer",
-      "label_length": 6
-    }
-  ],
-  "statistics": {
-    "total_sentences": 200,
-    "avg_label_length": 5.2
-  }
-}
-```
-
-### 4. 生成段落级摘要（10-30字）
-
-**你需要自主生成段落级摘要**。以下是要求：
-
-- 每个段落生成 10-30 字的摘要
-- 提取 2-5 个关键词
-- 摘要应准确概括段落主要内容
-- 保持客观和学术语气
-
-**建议处理策略**：
-- 使用对齐后的段落列表
-- 分批生成摘要（建议每批 20-30 个段落）
-- 对于过长的段落，可以只提供前 200 字作为上下文
-- 保存到 `03_translated/paragraph_summaries.json`
-
-**输出格式**：
-```json
-{
-  "summaries": [
-    {
-      "para_id": "para_001",
-      "summary": "介绍RNN在序列建模中的主导地位和存在的问题",
-      "keywords": ["RNN", "序列建模", "并行化"],
-      "summary_length": 23
-    }
-  ],
-  "statistics": {
-    "total_paragraphs": 50,
-    "avg_summary_length": 18.5
-  }
-}
-```
-
-### 5. 生成章节级摘要（15-50字）
-
-**你需要自主生成章节级摘要**。以下是要求：
-
-- 每个章节生成 15-50 字的摘要
-- 概括章节主要内容和核心观点
-- 保持学术语气
-
-**建议处理策略**：
-- 使用 `extract_sections_from_markdown()` 提取章节
-- 为每个章节单独生成摘要
-- 可以只提供章节前 500 字作为上下文
-- 保存到 `03_translated/section_summaries.json`
-
-**输出格式**：
-```json
-{
-  "summaries": [
-    {
-      "section_id": "section_01",
-      "section_title": "引言",
-      "summary": "介绍序列建模的研究背景，指出RNN存在的并行化问题，提出基于注意力机制的Transformer模型",
-      "word_count": 38,
-      "paragraph_count": 5
-    }
-  ],
-  "statistics": {
-    "total_sections": 8,
-    "avg_summary_length": 32.5
-  }
-}
-```
-
 ## 验证标准
 
 完成后，验证以下内容：
 
 ### 1. 文件完整性
-- ✓ 5 个 JSON 文件都存在
+- ✓ 3 个 JSON 文件都存在
 - ✓ 所有文件都是有效的 JSON 格式
 - ✓ 文件大小合理（非空）
 
-### 2. 术语表质量
-- ✓ 术语数量 > 20
-- ✓ 每个术语都有中英对照
-- ✓ 频率统计合理
-
-### 3. 段落对照准确性
-- ✓ 中英段落数量大致相同
-- ✓ 每个段落都有 para_id
-- ✓ 字数/词数统计正确
-
-### 4. 摘要完整性
+### 2. 摘要完整性
 - ✓ 句子级摘要：每个句子都有 1-6 字的标签
-- ✓ 段落级摘要：每个段落都有 10-30 字的摘要和关键词
-- ✓ 章节级摘要：每个章节都有 15-50 字的摘要
+- ✓ 段落级摘要：每个段落都有 4-16 字的摘要
+- ✓ 章节级摘要：每个章节都有 4-16 字的摘要
 
-### 5. 数据一致性
+### 3. 摘要质量
+- ✓ 标签/摘要准确概括内容
+- ✓ 长度符合要求
+- ✓ 格式正确（段落摘要中有加粗标记）
+
+### 4. 数据一致性
 - ✓ 句子数量 = 分句结果总数
-- ✓ 段落摘要数量 = 段落对照数量
-- ✓ 章节摘要数量 = 章节数量
+- ✓ 段落数量 = 段落分割结果总数
+- ✓ 章节数量 = 章节提取结果总数
 
 ## 完成标志
 
@@ -429,37 +345,21 @@ def extract_sections_from_markdown(markdown: str) -> List[dict]:
 ✅ 内容分析完成
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 📊 分析统计:
-  · 术语数量: XX 个
-  · 段落数量: YY 个
   · 句子数量: ZZ 个
+  · 段落数量: YY 个
   · 章节数量: N 个
 
 📝 摘要生成:
-  ✓ 句子级摘要: ZZ 个 (平均 5.2 字)
-  ✓ 段落级摘要: YY 个 (平均 18.5 字)
-  ✓ 章节级摘要: N 个 (平均 32.5 字)
+  ✓ 句子级摘要: ZZ 个 (平均 4.5 字)
+  ✓ 段落级摘要: YY 个 (平均 12.5 字)
+  ✓ 章节级摘要: N 个 (平均 13.5 字)
 
 💾 输出文件:
-  ✓ 03_translated/terminology.json
-  ✓ 03_translated/paragraph_mapping.json
-  ✓ 03_translated/sentence_summaries.json
-  ✓ 03_translated/paragraph_summaries.json
-  ✓ 03_translated/section_summaries.json
+  ✓ 03_SUMMARIES/sentence_summaries.json
+  ✓ 03_SUMMARIES/paragraph_summaries.json
+  ✓ 03_SUMMARIES/section_summaries.json
 
 ✨ 准备就绪，可以生成 HTML
-```
-
-## 依赖项
-
-```bash
-pip install nltk  # 分句工具
-# 标准库: re, json, pathlib, collections
-```
-
-首次运行需要下载 NLTK 数据：
-```python
-import nltk
-nltk.download('punkt')
 ```
 
 ## 注意事项
@@ -468,3 +368,4 @@ nltk.download('punkt')
 2. **分批处理**：建议分批生成摘要，避免上下文窗口限制
 3. **保持一致性**：确保同一批次内的摘要风格和长度一致
 4. **质量优先**：摘要质量比数量更重要，确保每个摘要都准确、简洁
+5. **公式保护**：分句时避免在公式中间断句
