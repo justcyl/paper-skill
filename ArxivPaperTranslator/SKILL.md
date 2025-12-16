@@ -11,35 +11,28 @@
 2. **创建工作环境**：创建标准化的项目目录，管理文件流转
 3. **协调专业团队**：按顺序委托各个专业 subagent 完成任务
 4. **质量把控**：确保各 subagent 之间的信息传递和翻译质量
-5. **交付结果**：输出完整的 HTML 文件和资源包
+5. **交付结果**：输出完整的交互式 HTML 文件
 
 ## 子代理执行顺序
 
 必须严格按照以下顺序执行，确保每个步骤完成后再进行下一步：
 
-1. **arxiv-downloader**：下载并解压 ArXiv 源码包
-2. **latex-text-extractor**：从 LaTeX 中提取可翻译文本（简化处理，让 Claude 处理行内公式）
-3. **ai-term-translator**：专业翻译 + 生成段落映射 + 段落摘要
-4. **并行执行以下4个子代理**：
-   - **image-processor**：处理和转换图像为 web 格式
-   - **reference-analyzer**：分析参考文献和引用上下文
-   - **formula-annotator**：提取公式并生成注解
-   - **symbol-extractor**：提取数学符号并构建词典
-5. **enhanced-html-generator**：生成 HTML（主页面 + 4个子页面）
+1. **arxiv-downloader-plus**：下载并预处理 LaTeX 源码（内联文件、展开宏、移除注释）
+2. **latex-to-chinese-md**：将 LaTeX 翻译为中文 Markdown（使用 Placeholder 保护公式）
+3. **content-analyzer**：提取术语、生成段落对照、生成多层级摘要（句子/段落/章节）
+4. **resource-processor**：处理和转换图像为 web 友好的 PNG 格式
+5. **html-generator**：生成交互式 HTML 页面（支持悬停、折叠、导航）
 6. **quality-checker**：验证所有输出质量和完整性
 
 ## 子代理目录映射
 
 | 子代理 | 工作目录 | 输入文件 | 输出文件 |
 |--------|----------|----------|----------|
-| arxiv-downloader | 01_source/ | - | source_package.tar.gz, main.tex, file_list.json |
-| latex-text-extractor | 02_extracted/ | main.tex | 00_abstract.txt, 01_*.txt, sections_index.json, metadata.json |
-| ai-term-translator | 03_translated/ | 02_extracted/*.txt | section_*.md, terminology.json, **paragraph_mapping.json**, **paragraph_summaries.json** |
-| image-processor | 04_assets/images/ | file_list.json | images/*.png, image_mapping.json |
-| **reference-analyzer** | **04_assets/references/** | *.bib, section_*.md | **reference_analysis.json**, **citation_contexts.json** |
-| **formula-annotator** | **04_assets/formulas/** | section_*.md | **formula_index.json**, **formula_annotations.json** |
-| **symbol-extractor** | **04_assets/symbols/** | formula_index.json | **symbol_glossary.json** |
-| enhanced-html-generator | 05_final/ | 所有JSON + section_*.md | **paper_translated.html**, **formulas_guide.html**, **images_guide.html**, **references.html**, **math_glossary.html** |
+| arxiv-downloader-plus | 01_source/ | - | source_package.tar.gz, main_preprocessed.tex, file_list.json, metadata.json |
+| latex-to-chinese-md | 03_translated/ | main_preprocessed.tex | translated_full.md |
+| content-analyzer | 03_translated/ | translated_full.md, main_preprocessed.tex | terminology.json, paragraph_mapping.json, sentence_summaries.json, paragraph_summaries.json, section_summaries.json |
+| resource-processor | 04_assets/images/ | file_list.json | images/*.png, image_mapping.json |
+| html-generator | 05_final/ | translated_full.md, 所有JSON | paper_translated.html |
 | quality-checker | metadata/ | 所有输出文件 | quality_report.json |
 
 ## 目录结构规范
@@ -50,58 +43,39 @@
 output/arxiv_[arxiv_id]/
 ├── 01_source/                    # 原始源码存储
 │   ├── source_package.tar.gz     # 下载的源码包
-│   ├── main.tex                  # 主 LaTeX 文件
+│   ├── main_preprocessed.tex     # 预处理后的 LaTeX 文件
 │   ├── *.tex                     # 其他 LaTeX 文件
 │   ├── *.bib                     # 参考文献文件
-│   └── file_list.json            # 文件清单
-
-├── 02_extracted/                 # 提取的文本内容
-│   ├── 00_abstract.txt           # 摘要文本（保留 LaTeX 格式）
-│   ├── 01_introduction.txt       # 引言文本
-│   ├── 02_related_work.txt       # 相关工作文本
-│   ├── 03_*.txt                  # 其他章节文本
-│   ├── sections_index.json       # 章节索引
+│   ├── file_list.json            # 文件清单
 │   └── metadata.json             # 论文元数据
 
 ├── 03_translated/                # 翻译内容
-│   ├── section_01_introduction.md    # 引言翻译
-│   ├── section_02_*.md           # 各章节翻译
-│   ├── terminology.json          # AI 术语映射表
+│   ├── translated_full.md        # 完整翻译的 Markdown
+│   ├── terminology.json          # 术语表
 │   ├── paragraph_mapping.json    # 段落级中英文对照
-│   └── paragraph_summaries.json  # 段落摘要
+│   ├── sentence_summaries.json   # 句子级摘要（1-6词标签）
+│   ├── paragraph_summaries.json  # 段落级摘要（10-30字）
+│   └── section_summaries.json    # 章节级摘要（15-50字）
 
 ├── 04_assets/                    # 资源文件
 │   ├── images/                   # 图像文件
 │   │   ├── fig1.png              # 转换后的图像
 │   │   ├── fig2.png
 │   │   └── ...
-│   ├── image_mapping.json        # 图像文件映射
-│   ├── references/               # 参考文献
-│   │   ├── reference_analysis.json    # 参考文献分析
-│   │   └── citation_contexts.json     # 引用上下文
-│   ├── formulas/                 # 公式注解
-│   │   ├── formula_index.json         # 公式索引
-│   │   └── formula_annotations.json   # 公式注解
-│   └── symbols/                  # 数学符号
-│       └── symbol_glossary.json       # 符号词典
+│   └── image_mapping.json        # 图像文件映射
 
 ├── 05_final/                     # 最终输出
-│   ├── paper_translated.html     # 主文档
-│   ├── formulas_guide.html       # 公式详解子页面
-│   ├── images_guide.html         # 图片详解子页面
-│   ├── references.html           # 参考文献子页面
-│   └── math_glossary.html        # 数学符号速查页面
+│   └── paper_translated.html     # 交互式 HTML 页面
 
 └── metadata/                     # 元数据和日志
     ├── project_info.json         # 项目基本信息
     ├── agent_logs/               # 各代理执行日志
-    │   ├── downloader.log
-    │   ├── extractor.log
+    │   ├── downloader_plus.log
     │   ├── translator.log
-    │   ├── reference_analyzer.log    
-    │   ├── formula_annotator.log     
-    │   ├── symbol_extractor.log      
-    │   └── ...
+    │   ├── analyzer.log
+    │   ├── processor.log
+    │   ├── generator.log
+    │   └── checker.log
     └── quality_report.json       # 质量检查报告
 ```
 
@@ -126,7 +100,9 @@ output/arxiv_[arxiv_id]/
 
 ### 4. 翻译策略
 - **必须翻译**：标题、摘要、章节标题、正文段落、图表标题
-- **必须保留**：数学公式（`$...$` 和 `$$...$$`）、LaTeX 命令、引用标记（`\cite{...}`）、标签（`\label{...}`）
+- **必须保留**：数学公式（`$...$` 和 `$$...$$`）、引用标记（`\cite{...}`）、标签（`\label{...}`、`\ref{...}`）
+- **使用 Placeholder 保护**：在翻译前将公式和引用替换为占位符，翻译后恢复
+- **生成多层级摘要**：句子级（1-6词）、段落级（10-30字）、章节级（15-50字）
 - **可选跳过**：参考文献章节、致谢部分（可根据用户需求调整）
 
 ### 5. 质量把控
@@ -134,6 +110,8 @@ output/arxiv_[arxiv_id]/
 - 数学公式完整保留，不进行翻译
 - 图像引用正确映射到转换后的文件
 - HTML 输出可正确渲染 MathJax 公式
+- 多层级摘要完整生成（句子/段落/章节）
+- 交互功能正常（悬停、折叠、导航）
 
 ## 质量标准
 

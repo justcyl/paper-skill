@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{TITLE}} - 中文翻译</title>
+
+    <!-- MathJax 配置 -->
+    <script>
+    MathJax = {
+        tex: {
+            inlineMath: [['$', '$']],
+            displayMath: [['$$', '$$']],
+            processEscapes: true
+        },
+        svg: {
+            fontCache: 'global'
+        }
+    };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            line-height: 1.8;
+            color: #333;
+            background: #f8f9fa;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            background: white;
+            box-shadow: 0 0 20px rgba(0,0,0,0.05);
+        }
+
+        /* 标题样式 */
+        h1 {
+            font-size: 2em;
+            margin-bottom: 0.5em;
+            color: #1a1a1a;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 0.5em;
+        }
+
+        h2 {
+            font-size: 1.5em;
+            margin: 1.5em 0 0.8em;
+            color: #2c3e50;
+            border-left: 4px solid #3498db;
+            padding-left: 0.8em;
+        }
+
+        h3 {
+            font-size: 1.2em;
+            margin: 1.2em 0 0.6em;
+            color: #34495e;
+        }
+
+        /* 段落样式 */
+        p {
+            margin: 1em 0;
+            text-align: justify;
+        }
+
+        /* 句子悬停效果 */
+        .sentence {
+            position: relative;
+            cursor: help;
+        }
+
+        .sentence:hover {
+            background: #fffacd;
+            transition: background 0.2s;
+        }
+
+        .sentence-label {
+            display: none;
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2c3e50;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            white-space: nowrap;
+            z-index: 1000;
+            margin-bottom: 5px;
+        }
+
+        .sentence:hover .sentence-label {
+            display: block;
+        }
+
+        /* 段落折叠样式 */
+        .paragraph-container {
+            margin: 1.5em 0;
+            border-left: 3px solid #e0e0e0;
+            padding-left: 1em;
+        }
+
+        .paragraph-summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.8em;
+            background: #f0f0f0;
+            border-radius: 4px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .paragraph-summary:hover {
+            background: #e8e8e8;
+        }
+
+        .paragraph-summary .icon {
+            margin-right: 0.5em;
+        }
+
+        .paragraph-keywords {
+            display: flex;
+            gap: 0.5em;
+            flex-wrap: wrap;
+            margin-top: 0.5em;
+        }
+
+        .keyword-tag {
+            background: #3498db;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.85em;
+        }
+
+        .paragraph-content {
+            padding: 1em 0;
+        }
+
+        .paragraph-content.collapsed {
+            display: none;
+        }
+
+        /* 目录导航 */
+        .toc {
+            position: fixed;
+            left: 20px;
+            top: 80px;
+            width: 250px;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            max-height: calc(100vh - 100px);
+            overflow-y: auto;
+        }
+
+        .toc h3 {
+            margin-top: 0;
+            color: #2c3e50;
+        }
+
+        .toc ul {
+            list-style: none;
+        }
+
+        .toc li {
+            margin: 0.5em 0;
+        }
+
+        .toc a {
+            color: #3498db;
+            text-decoration: none;
+            display: block;
+            padding: 0.3em 0.5em;
+            border-radius: 4px;
+        }
+
+        .toc a:hover {
+            background: #f0f0f0;
+        }
+
+        .toc .section-summary {
+            font-size: 0.85em;
+            color: #7f8c8d;
+            margin-left: 0.5em;
+        }
+
+        /* 中英对照按钮 */
+        .bilingual-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9em;
+            z-index: 1000;
+        }
+
+        .bilingual-toggle:hover {
+            background: #2980b9;
+        }
+
+        .original-text {
+            display: none;
+            margin-top: 0.5em;
+            padding: 1em;
+            background: #f9f9f9;
+            border-left: 4px solid #95a5a6;
+            font-style: italic;
+            color: #555;
+        }
+
+        .original-text.show {
+            display: block;
+        }
+
+        /* 返回顶部按钮 */
+        .back-to-top {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #3498db;
+            color: white;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            font-size: 1.5em;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .back-to-top:hover {
+            background: #2980b9;
+        }
+
+        .back-to-top.show {
+            display: flex;
+        }
+
+        /* 图片样式 */
+        img {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 1.5em auto;
+            border-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 1400px) {
+            .toc {
+                display: none;
+            }
+
+            .container {
+                margin-left: auto;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px 15px;
+            }
+
+            h1 {
+                font-size: 1.5em;
+            }
+
+            h2 {
+                font-size: 1.2em;
+            }
+
+            .bilingual-toggle {
+                top: 10px;
+                right: 10px;
+                padding: 8px 12px;
+                font-size: 0.85em;
+            }
+        }
+
+        /* 代码块 */
+        code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Consolas', 'Monaco', monospace;
+        }
+
+        pre {
+            background: #f4f4f4;
+            padding: 1em;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+
+        /* 打印样式 */
+        @media print {
+            .toc,
+            .bilingual-toggle,
+            .back-to-top {
+                display: none !important;
+            }
+
+            .paragraph-summary {
+                display: none;
+            }
+
+            .paragraph-content {
+                display: block !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 中英对照切换按钮 -->
+    <button class="bilingual-toggle" onclick="toggleBilingual()">显示/隐藏原文</button>
+
+    <!-- 目录导航 -->
+    <nav class="toc">
+        <h3>目录</h3>
+        <ul id="toc-list">
+            <!-- 动态生成 -->
+        </ul>
+    </nav>
+
+    <!-- 主内容区 -->
+    <div class="container">
+        {{CONTENT}}
+    </div>
+
+    <!-- 返回顶部按钮 -->
+    <button class="back-to-top" onclick="scrollToTop()">↑</button>
+
+    <script>
+        // 句子标签数据
+        const sentenceLabels = {{SENTENCE_LABELS}};
+
+        // 段落摘要数据
+        const paragraphSummaries = {{PARAGRAPH_SUMMARIES}};
+
+        // 段落对照数据
+        const paragraphMapping = {{PARAGRAPH_MAPPING}};
+
+        // 章节摘要数据
+        const sectionSummaries = {{SECTION_SUMMARIES}};
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initTOC();
+            initSentenceLabels();
+            initParagraphCollapse();
+            initScrollButtons();
+        });
+
+        // 生成目录
+        function initTOC() {
+            const headers = document.querySelectorAll('h2');
+            const tocList = document.getElementById('toc-list');
+
+            headers.forEach((header, index) => {
+                const id = `section-${index}`;
+                header.id = id;
+
+                const li = document.createElement('li');
+                const a = document.createElement('a');
+                a.href = `#${id}`;
+                a.textContent = header.textContent;
+
+                // 添加章节摘要
+                const summary = sectionSummaries[index];
+                if (summary) {
+                    const summarySpan = document.createElement('span');
+                    summarySpan.className = 'section-summary';
+                    summarySpan.textContent = summary;
+                    a.appendChild(document.createElement('br'));
+                    a.appendChild(summarySpan);
+                }
+
+                li.appendChild(a);
+                tocList.appendChild(li);
+            });
+        }
+
+        // 初始化句子标签
+        function initSentenceLabels() {
+            // 这里需要根据实际情况实现
+            // 将句子包裹在 <span class="sentence"> 中
+            // 并添加 data-label 属性
+        }
+
+        // 初始化段落折叠
+        function initParagraphCollapse() {
+            document.querySelectorAll('.paragraph-summary').forEach(summary => {
+                summary.addEventListener('click', function() {
+                    const container = this.parentElement;
+                    const content = container.querySelector('.paragraph-content');
+                    content.classList.toggle('collapsed');
+
+                    const icon = this.querySelector('.icon');
+                    icon.textContent = content.classList.contains('collapsed') ? '▶' : '▼';
+                });
+            });
+        }
+
+        // 滚动按钮
+        function initScrollButtons() {
+            const backToTop = document.querySelector('.back-to-top');
+
+            window.addEventListener('scroll', () => {
+                if (window.scrollY > 300) {
+                    backToTop.classList.add('show');
+                } else {
+                    backToTop.classList.remove('show');
+                }
+            });
+        }
+
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 中英对照切换
+        let bilingualVisible = false;
+        function toggleBilingual() {
+            bilingualVisible = !bilingualVisible;
+            document.querySelectorAll('.original-text').forEach(el => {
+                if (bilingualVisible) {
+                    el.classList.add('show');
+                } else {
+                    el.classList.remove('show');
+                }
+            });
+        }
+    </script>
+</body>
+</html>
