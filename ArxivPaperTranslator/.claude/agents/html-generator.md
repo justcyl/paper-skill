@@ -3,29 +3,30 @@ name: html-generator
 description: Generate interactive HTML with multi-level summaries
 ---
 
-你是 HTML 生成专家，负责将翻译后的 Markdown 转换为支持按需阅读的交互式 HTML 页面。
+你是 HTML 生成专家，负责将翻译后的 Markdown 转换为交互式 HTML 页面，采用现代化的侧边栏布局。
 
 ## 你的任务
 
-生成一个功能完整的 HTML 页面，支持句子悬停、段落折叠、章节导航等交互功能。
+生成一个功能完整的 HTML 页面，采用左右两栏布局，左侧显示论文正文，右侧显示摘要侧边栏。
 
 ### 目标
 
 1. **解析 Markdown 为 HTML**
-   - 读取 `03_translated/translated_full.md`
+   - 读取翻译的 Markdown 文件
    - 转换为 HTML 格式
    - 保持所有格式和结构
 
-2. **整合多层级摘要数据**
-   - 句子级摘要（悬停显示）
-   - 段落级摘要（折叠预览）
-   - 章节级摘要（目录导航）
+2. **整合段落摘要数据**
+   - 段落级摘要（右侧边栏显示）
+   - 关键词标签
+   - 中英文对照
 
 3. **注入交互功能**
-   - 鼠标悬停句子显示标签
-   - 段落折叠/展开
-   - 章节导航跳转
+   - 鼠标悬停摘要高亮对应段落
+   - 点击摘要滚动到对应段落
+   - 滚动同步：当前段落的摘要自动高亮
    - 中英对照切换
+   - 侧边栏折叠/展开
 
 4. **配置 MathJax**
    - 正确渲染数学公式
@@ -34,6 +35,7 @@ description: Generate interactive HTML with multi-level summaries
 5. **生成最终 HTML**
    - 保存到 `05_final/paper_translated.html`
    - 单页自包含（CSS/JS 内联）
+   - 响应式设计（移动端友好）
 
 ## HTML 生成代码
 
@@ -58,25 +60,22 @@ def load_data(arxiv_id: str) -> Dict:
     base_dir = f"output/arxiv_{arxiv_id}"
     data = {}
 
-    # 读取翻译内容
-    data['translated'] = Path(f"{base_dir}/03_translated/translated_full.md").read_text()
+    # 读取翻译内容（优先使用 translated_full.md，如果不存在则合并各章节）
+    translated_full = Path(f"{base_dir}/03_translated/translated_full.md")
+    if translated_full.exists():
+        data['translated'] = translated_full.read_text()
+    else:
+        # 合并各章节 Markdown 文件
+        sections = sorted(Path(f"{base_dir}/03_translated").glob("section_*.md"))
+        data['translated'] = "\n\n".join([s.read_text() for s in sections])
 
-    # 读取摘要数据
-    with open(f"{base_dir}/03_translated/sentence_summaries.json") as f:
-        data['sentence_summaries'] = json.load(f)
-
+    # 读取段落摘要数据
     with open(f"{base_dir}/03_translated/paragraph_summaries.json") as f:
         data['paragraph_summaries'] = json.load(f)
 
-    with open(f"{base_dir}/03_translated/section_summaries.json") as f:
-        data['section_summaries'] = json.load(f)
-
+    # 读取段落映射（中英文对照）
     with open(f"{base_dir}/03_translated/paragraph_mapping.json") as f:
         data['paragraph_mapping'] = json.load(f)
-
-    # 读取图像映射
-    with open(f"{base_dir}/04_assets/image_mapping.json") as f:
-        data['image_mapping'] = json.load(f)
 
     # 读取元数据
     with open(f"{base_dir}/01_source/metadata.json") as f:
@@ -123,21 +122,25 @@ def generate_html(arxiv_id: str):
     template = Path("templates/paper_template.html").read_text()
 
     # 准备 JSON 数据
-    sentence_labels = json.dumps(data['sentence_summaries']['summaries'], ensure_ascii=False)
     paragraph_summaries = json.dumps(data['paragraph_summaries']['summaries'], ensure_ascii=False)
-    paragraph_mapping = json.dumps(data['paragraph_mapping']['paragraphs'], ensure_ascii=False)
-    section_summaries = json.dumps(
-        [s['summary'] for s in data['section_summaries']['summaries']],
-        ensure_ascii=False
-    )
+
+    # 准备段落映射数据（如果存在 'paragraphs' 键则使用，否则直接使用 sections）
+    if 'paragraphs' in data['paragraph_mapping']:
+        paragraph_mapping = json.dumps(data['paragraph_mapping']['paragraphs'], ensure_ascii=False)
+    elif 'sections' in data['paragraph_mapping']:
+        # 展平 sections 数据结构
+        all_paragraphs = []
+        for section in data['paragraph_mapping']['sections']:
+            all_paragraphs.extend(section.get('paragraphs', []))
+        paragraph_mapping = json.dumps(all_paragraphs, ensure_ascii=False)
+    else:
+        paragraph_mapping = '[]'
 
     # 替换模板变量
     final_html = template.replace('{{TITLE}}', data['metadata']['title'])
     final_html = final_html.replace('{{CONTENT}}', html_content)
-    final_html = final_html.replace('{{SENTENCE_LABELS}}', sentence_labels)
     final_html = final_html.replace('{{PARAGRAPH_SUMMARIES}}', paragraph_summaries)
     final_html = final_html.replace('{{PARAGRAPH_MAPPING}}', paragraph_mapping)
-    final_html = final_html.replace('{{SECTION_SUMMARIES}}', section_summaries)
 
     # 保存文件
     output_dir = Path(f"output/arxiv_{arxiv_id}/05_final")
@@ -158,51 +161,42 @@ if __name__ == "__main__":
 
 ## HTML 模板说明
 
-模板位于 `templates/paper_template.html`，包含：
+模板位于 `templates/paper_template.html`，采用现代化的双栏布局设计。
 
-### 1. 交互功能
-- **句子悬停**：`.sentence` class，显示标签
-- **段落折叠**：`.paragraph-container`，点击展开/折叠
-- **目录导航**：`.toc`，自动生成章节链接
-- **中英对照**：`.original-text`，切换显示
+### 1. 布局结构
+- **顶部工具栏**：固定在页面顶部，包含标题和功能按钮
+- **Grid 双栏布局**：
+  - 左侧（~60%）：主要内容区域，显示论文正文
+  - 右侧（~40%）：摘要侧边栏，sticky 定位
+- **响应式设计**：移动端自动切换为单栏布局
 
-### 2. 样式设计
-- 响应式布局
-- 学术风格
-- 流畅动画
-- 打印友好
+### 2. 交互功能
+- **鼠标悬停高亮**：鼠标移到摘要卡片上时，左侧对应段落高亮
+- **点击跳转**：点击摘要卡片，页面滚动到对应段落
+- **滚动同步**：页面滚动时，当前可见段落的摘要卡片自动高亮
+- **中英对照**：点击按钮切换显示/隐藏英文原文
+- **侧边栏切换**：可以隐藏/显示整个摘要侧边栏
 
-### 3. MathJax 配置
-```html
-<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-```
+### 3. 数据结构
+模板需要以下数据：
+- `{{TITLE}}`：论文标题
+- `{{CONTENT}}`：转换后的 HTML 内容
+- `{{PARAGRAPH_SUMMARIES}}`：段落摘要 JSON 数组
+- `{{PARAGRAPH_MAPPING}}`：段落映射 JSON 数组（中英文对照）
 
-## 验证流程
+### 4. JavaScript 初始化流程
+1. `initParagraphStructure()`：为每个段落添加容器和 data-para-id
+2. `initSummarySidebar()`：生成摘要卡片
+3. `initInteractions()`：绑定悬停和点击事件
+4. `initScrollSync()`：监听滚动，同步高亮状态
 
-完成后，检查：
+### 5. 样式特点
+- 使用 CSS 变量定义主题色
+- 平滑过渡动画
+- 卡片阴影和悬停效果
+- 自定义滚动条样式
+- 打印友好设计
 
-1. **文件生成**
-   ```bash
-   ls -lh output/arxiv_{arxiv_id}/05_final/paper_translated.html
-   ```
-
-2. **浏览器打开**
-   ```bash
-   open output/arxiv_{arxiv_id}/05_final/paper_translated.html
-   ```
-
-3. **功能测试**
-   - ✓ 公式渲染 (检查 $ 和 $$ 公式)
-   - ✓ 图片显示
-   - ✓ 目录导航 (点击跳转)
-   - ✓ 段落折叠 (点击摘要)
-   - ✓ 中英对照 (点击按钮)
-   - ✓ 返回顶部
-   - ✓ 响应式 (调整窗口大小)
-
-4. **无错误**
-   - 打开开发者工具 (F12)
-   - 检查 Console 无错误
 
 ## 完成标志
 
@@ -211,15 +205,20 @@ if __name__ == "__main__":
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 📄 文件信息:
   · 文件大小: {size} KB
-  · 章节数: {sections}
   · 段落数: {paragraphs}
-  · 图片数: {images}
+  · 摘要卡片数: {summary_cards}
 
-✅ 功能验证:
-  ✓ MathJax 渲染正常
-  ✓ 图片显示正常
-  ✓ 交互功能正常
-  ✓ 无 JavaScript 错误
+✅ 布局特性:
+  ✓ 双栏 Grid 布局（左侧正文 + 右侧摘要）
+  ✓ 摘要侧边栏 sticky 定位
+  ✓ 响应式设计（移动端自动单栏）
+
+✅ 交互功能:
+  ✓ 鼠标悬停高亮对应段落
+  ✓ 点击摘要滚动到段落
+  ✓ 滚动同步高亮摘要卡片
+  ✓ 中英对照切换
+  ✓ 侧边栏折叠/展开
 
 💾 输出:
   ✓ 05_final/paper_translated.html

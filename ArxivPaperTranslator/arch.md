@@ -276,7 +276,7 @@ graph LR
 | **latex-to-chinese-md** | 将 LaTeX 翻译为中文 Markdown | main_preprocessed.tex | translated_full.md | Claude API<br/>Placeholder 保护 |
 | **content-analyzer** | 提取术语和生成多层级摘要 | translated_full.md<br/>main_preprocessed.tex | terminology.json<br/>paragraph_mapping.json<br/>sentence_summaries.json<br/>paragraph_summaries.json<br/>section_summaries.json | Python<br/>NLTK<br/>Claude API |
 | **resource-processor** | 处理图像为 web 格式 | file_list.json<br/>原始图像 | images/*.png<br/>image_mapping.json | ImageMagick<br/>pdf2image<br/>Pillow |
-| **html-generator** | 生成交互式 HTML 页面 | translated_full.md<br/>所有 JSON 文件 | paper_translated.html | markdown 库<br/>MathJax<br/>HTML 模板 |
+| **html-generator** | 生成交互式 HTML 页面 | translated_full.md<br/>所有 JSON 文件 | paper_translated.html | markdown 库<br/>MathJax<br/>HTML 模板<br/>双栏布局 |
 | **quality-checker** | 验证输出完整性和质量 | 所有输出文件 | quality_report.json | Python<br/>验证脚本 |
 
 ## 技术栈
@@ -305,8 +305,12 @@ graph LR
 2. **文件系统作为通信机制**: 子代理之间通过标准化的 JSON 和 Markdown 文件交换数据
 3. **LaTeX 预处理**: 下载时即完成文件内联、宏展开、注释移除，简化后续处理
 4. **Placeholder 保护模式**: 翻译前用占位符保护公式和引用，翻译后恢复，避免破坏 LaTeX 语法
-5. **多层级摘要系统**: 生成句子级（1-6词）、段落级（10-30字）、章节级（15-50字）三层摘要，支持按需阅读
-6. **交互式 HTML**: 单页面集成悬停标签、段落折叠、章节导航、中英对照等多种交互功能
+5. **多层级摘要系统**: 生成段落级摘要和关键词，支持按需阅读
+6. **现代双栏 HTML 布局**:
+   - 采用 CSS Grid 实现左右分栏（左侧正文 + 右侧摘要）
+   - Sticky 侧边栏固定在视野中
+   - 鼠标悬停高亮、点击跳转、滚动同步等丰富交互
+   - 响应式设计，移动端自动单栏布局
 7. **质量保证**: 独立的 quality-checker 子代理验证输出完整性
 8. **Agent 模式**: 各子代理按目标和验证标准自主工作，而非机械执行固定脚本
 
