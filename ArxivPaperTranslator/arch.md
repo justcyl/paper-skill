@@ -28,7 +28,10 @@ graph TB
             S2["📝 文本提取<br/>LaTeX Text Extractor"]
             S3["🌐 AI 翻译<br/>AI Term Translator"]
             S4["🖼️ 图像处理<br/>Image Processor"]
-            S5["📄 HTML 生成<br/>HTML Generator"]
+            S7["📚 文献分析<br/>Reference Analyzer"]
+            S8["📐 公式注解<br/>Formula Annotator"]
+            S9["🔣 符号提取<br/>Symbol Extractor"]
+            S5["📄 HTML 生成<br/>Enhanced HTML Generator"]
             S6["✅ 质量检查<br/>Quality Checker"]
         end
 
@@ -56,6 +59,9 @@ graph TB
     LeadAgent <--> S2
     LeadAgent <--> S3
     LeadAgent <--> S4
+    LeadAgent <--> S7
+    LeadAgent <--> S8
+    LeadAgent <--> S9
     LeadAgent <--> S5
     LeadAgent <--> S6
 
@@ -66,6 +72,8 @@ graph TB
     S2 -.调用.-> ExaSearch
     S3 -.调用.-> ExaSearch
     S4 -.调用.-> ImageMagick
+    S7 -.调用.-> ExaSearch
+    S8 -.调用.-> MathJax
     S5 -.调用.-> MathJax
 
     LeadAgent -->|最终翻译文件| FinalOutput["📑 翻译后的 HTML 页面"]
@@ -89,6 +97,9 @@ graph TB
     style S4 fill:#D4E8F0,stroke:#666,stroke-width:1px,color:#333
     style S5 fill:#D4E8F0,stroke:#666,stroke-width:1px,color:#333
     style S6 fill:#D4E8F0,stroke:#666,stroke-width:1px,color:#333
+    style S7 fill:#D4E8F0,stroke:#666,stroke-width:1px,color:#333
+    style S8 fill:#D4E8F0,stroke:#666,stroke-width:1px,color:#333
+    style S9 fill:#D4E8F0,stroke:#666,stroke-width:1px,color:#333
     style Memory fill:#E8E8E8,stroke:#666,stroke-width:1px,color:#333
     style ArxivAPI fill:#E8E8E8,stroke:#666,stroke-width:1px,color:#333
     style ExaSearch fill:#E8E8E8,stroke:#666,stroke-width:1px,color:#333
@@ -113,7 +124,10 @@ sequenceDiagram
     participant Extract as latex-text-extractor
     participant Trans as ai-term-translator
     participant Image as image-processor
-    participant HTML as html-generator
+    participant Ref as reference-analyzer
+    participant Formula as formula-annotator
+    participant Symbol as symbol-extractor
+    participant HTML as enhanced-html-generator
     participant QC as quality-checker
     participant FS as 文件系统
 
@@ -142,24 +156,55 @@ sequenceDiagram
         Trans->>Trans: Claude 翻译（自动处理公式）
         Trans->>Trans: DFA 术语标准化
         Trans->>FS: 保存 section_*.md
+        Trans->>FS: 保存段落映射和摘要
     end
     Trans->>FS: 保存 terminology.json
+    Trans->>FS: 保存 paragraph_mapping.json
+    Trans->>FS: 保存 paragraph_summaries.json
     Trans-->>Lead: 完成 ✓
 
-    par 并行处理图像
+    par 并行处理资源
         Lead->>Image: 启动图像处理任务
         Image->>FS: 读取图像文件
         Image->>Image: 转换为 PNG/JPG
         Image->>FS: 保存转换后图像
         Image->>FS: 保存 image_mapping.json
         Image-->>Lead: 完成 ✓
+    and
+        Lead->>Ref: 启动文献分析任务
+        Ref->>FS: 读取 .bib 文件
+        Ref->>Ref: 分析引用上下文
+        Ref->>FS: 保存 reference_analysis.json
+        Ref->>FS: 保存 citation_contexts.json
+        Ref-->>Lead: 完成 ✓
+    and
+        Lead->>Formula: 启动公式注解任务
+        Formula->>FS: 读取 section_*.md
+        Formula->>Formula: 提取数学公式
+        Formula->>FS: 保存 formula_index.json
+        Formula->>FS: 保存 formula_annotations.json
+        Formula-->>Lead: 完成 ✓
+    and
+        Lead->>Symbol: 启动符号提取任务
+        Symbol->>FS: 读取 formula_index.json
+        Symbol->>Symbol: 构建符号词典
+        Symbol->>FS: 保存 symbol_glossary.json
+        Symbol-->>Lead: 完成 ✓
     end
 
     Lead->>HTML: 启动 HTML 生成任务
     HTML->>FS: 读取所有翻译内容
-    HTML->>FS: 读取图像映射
-    HTML->>HTML: 生成 HTML 页面
+    HTML->>FS: 读取图像/公式/文献映射
+    HTML->>HTML: 生成主 HTML 页面
+    HTML->>HTML: 生成公式详解页面
+    HTML->>HTML: 生成图片详解页面
+    HTML->>HTML: 生成参考文献页面
+    HTML->>HTML: 生成数学符号速查页面
     HTML->>FS: 保存 paper_translated.html
+    HTML->>FS: 保存 formulas_guide.html
+    HTML->>FS: 保存 images_guide.html
+    HTML->>FS: 保存 references.html
+    HTML->>FS: 保存 math_glossary.html
     HTML-->>Lead: 完成 ✓
 
     Lead->>QC: 启动质量检查任务
@@ -270,9 +315,12 @@ graph LR
 |-------|---------|------|------|---------|
 | **arxiv-downloader** | 从 ArXiv 下载论文源码包并解压 | ArXiv ID | source_package.tar.gz<br/>main.tex<br/>file_list.json | wget/curl<br/>tar |
 | **latex-text-extractor** | 从 LaTeX 中提取可翻译文本（简化处理） | main.tex | sections_text.json<br/>metadata.json | Python<br/>正则表达式 |
-| **ai-term-translator** | 使用 AI 术语库翻译（集成 gpt_academic） | sections_text.json | section_*.md<br/>terminology.json | Claude API<br/>DFA 算法<br/>AI 术语库 |
+| **ai-term-translator** | 使用 AI 翻译 | sections_text.json | section_*.md<br/>terminology.json<br/>paragraph_mapping.json<br/>paragraph_summaries.json | Claude API |
 | **image-processor** | 处理和转换图像为 web 格式 | file_list.json<br/>原始图像 | images/*.png<br/>image_mapping.json | ImageMagick<br/>pdf2image |
-| **html-generator** | 生成完整的 HTML 翻译页面 | section_*.md<br/>image_mapping.json | paper_translated.html | HTML 模板<br/>MathJax |
+| **reference-analyzer** | 分析参考文献和引用上下文 | *.bib<br/>section_*.md | reference_analysis.json<br/>citation_contexts.json | Python<br/>BibTeX 解析器 |
+| **formula-annotator** | 提取公式并生成注解 | section_*.md | formula_index.json<br/>formula_annotations.json | Python<br/>正则表达式<br/>MathJax |
+| **symbol-extractor** | 提取数学符号并构建词典 | formula_index.json | symbol_glossary.json | Python<br/>符号识别库 |
+| **enhanced-html-generator** | 生成完整的 HTML 翻译页面（主页面+4个子页面） | section_*.md<br/>image_mapping.json<br/>reference_analysis.json<br/>formula_index.json<br/>symbol_glossary.json | paper_translated.html<br/>formulas_guide.html<br/>images_guide.html<br/>references.html<br/>math_glossary.html | HTML 模板<br/>MathJax<br/>Jinja2 |
 | **quality-checker** | 验证输出完整性和质量 | 所有输出文件 | quality_report.json | 验证脚本 |
 
 ## 技术栈
@@ -296,18 +344,21 @@ graph LR
 
 ## 关键设计决策
 
-1. **分阶段处理**: 将整个翻译流程分为 7 个独立阶段，每个阶段由专门的子代理负责
+1. **分阶段处理**: 将整个翻译流程分为 9 个独立阶段，每个阶段由专门的子代理负责
 2. **文件系统作为通信机制**: 子代理之间通过标准化的 JSON 和 Markdown 文件交换数据
-3. **数学公式保留**: 使用占位符机制确保数学公式在翻译过程中不被修改
-4. **并行翻译**: section-translator 可以并行处理多个章节，提高效率
-5. **质量保证**: 独立的 quality-checker 子代理验证输出完整性
-6. **增量更新**: 支持断点续传，大型论文可分批处理
+3. **数学公式保留**: LaTeX 公式在翻译过程中完整保留，由 MathJax 在前端渲染
+4. **并行处理**: 图像处理、文献分析、公式注解和符号提取可并行执行，提高效率
+5. **段落级对照**: 生成段落级中英文对照映射，支持双语悬停功能
+6. **增强型输出**: 主文档配合 4 个专业子页面（公式、图片、文献、符号），提供全方位学习体验
+7. **质量保证**: 独立的 quality-checker 子代理验证输出完整性
+8. **增量更新**: 支持断点续传，大型论文可分批处理
 
 ## 可扩展性
 
 系统设计支持以下扩展：
 - 添加新的翻译语言（不仅限于中文）
-- 支持双语对照模式
+- 支持双语对照模式（已实现段落级悬停功能）
 - 导出为 PDF 格式
-- 集成术语库管理系统
-- 添加协作翻译功能（多人审校）
+- 添加协作翻译功能（多 Agent 审校）
+- 扩展公式注解系统（自动添加公式说明）
+- 增强图像处理能力（图像标注、图表数据提取等）
